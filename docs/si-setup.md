@@ -4,11 +4,11 @@ La SI se ejecuta en el servidor de Render y utiliza un proveedor remoto mediante
 
 ## 1. Obtener la clave del proveedor
 
-Abre el [panel de claves](https://platform.openai.com/api-keys), crea o selecciona un proyecto para Fellowship y genera una clave con **Create new secret key**. Guarda el valor en tu gestor de contraseñas. Para el alta y cualquier configuración de cobro, cuenta con la autorización de tu madre, padre o tutor; una institución también puede gestionar la cuenta del proyecto.
+La integración utiliza la API de Gemini de Google. La cuenta y la clave deben ser gestionadas por una persona adulta o por la institución, conforme a los [requisitos de uso de Google AI Studio y Gemini API](https://ai.google.dev/gemini-api/terms). El administrador puede obtener la clave en [Google AI Studio](https://aistudio.google.com/api-keys) y guardarla directamente en las variables del servidor.
 
-La API puede generar cargos por consumo. Revisa el saldo, las condiciones y los límites en el [panel de facturación](https://platform.openai.com/settings/organization/billing/overview) antes de usarla. La facturación de la API es independiente de la suscripción de ChatGPT, aunque algunas cuentas pueden tener beneficios o créditos aplicables.
+La API tiene cuotas y puede generar cargos según el modelo y la modalidad de uso. El administrador debe revisar las [tarifas](https://ai.google.dev/gemini-api/docs/pricing) y los [límites](https://ai.google.dev/gemini-api/docs/rate-limits) del proyecto.
 
-El modelo inicial es `gpt-5.4-mini`, que admite texto, imágenes, documentos y respuestas estructuradas. Se puede cambiar mediante `SI_MODEL` a otro modelo compatible con Responses y salidas estructuradas.
+El modelo inicial es `gemini-4-hydrogen`. Se puede cambiar mediante `SI_MODEL` a otro modelo de Gemini compatible con `generateContent`, texto, imágenes, PDF y salidas estructuradas JSON. Usa el identificador del modelo sin el prefijo `models/`.
 
 ## 2. Obtener la clave de servidor de Supabase
 
@@ -26,9 +26,9 @@ Sube los cambios de código a GitHub. En el servicio existente de Render entra e
 
 | Nombre | Valor |
 | --- | --- |
-| `SI_API_KEY` | La clave real del proveedor |
+| `SI_API_KEY` | La clave de Gemini gestionada por el administrador |
 | `SUPABASE_SECRET_KEY` | La clave secreta real de tu proyecto Supabase |
-| `SI_MODEL` | `gpt-5.4-mini` |
+| `SI_MODEL` | `gemini-4-hydrogen` |
 
 Conserva `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Guarda y despliega el último commit. En un Blueprint existente, las nuevas variables con `sync: false` no se agregan automáticamente: introdúcelas desde Environment.
 
@@ -55,13 +55,13 @@ Entra a la URL HTTPS de Render e inicia sesión:
 - Los resultados y errores quedan guardados. Ante fallos, usa **Reintentar solicitud**. Si se interrumpe el servidor, las reservas vencen a los 5 minutos y pueden recuperarse al volver al proyecto. No hay un proceso local que deba mantenerse encendido.
 - Las tareas pendientes se intentan procesar después de la respuesta del servidor. La vista consulta su estado y permite retomar trabajos interrumpidos. No se promete procesamiento continuo si el servicio de Render está suspendido.
 - Los cambios al plan siempre requieren aprobación del líder. Las revisiones obsoletas no alteran una tarea nueva. No se permite cerrar una entrega saltándose la revisión de la SI o la revisión humana.
-- Las solicitudes utilizan `store: false` para desactivar la persistencia de respuestas en la API. Esto no implica una garantía de retención nula para todos los registros del proveedor; consulta sus condiciones de tratamiento de datos.
+- Las solicitudes usan `generateContent` sin crear conversaciones persistentes. El tratamiento de los datos depende de las condiciones de Gemini y de la modalidad de uso; consulta las condiciones del proveedor antes de enviar información del equipo.
 
 ## Errores comunes
 
-Un error 429 puede indicar saturación temporal, saldo agotado o límites de gasto y uso. La aplicación distingue los códigos de saldo, gasto y cuota, incluyendo `error.type=insufficient_quota`; no muestra los detalles originales ni las credenciales. Comprueba [Billing](https://platform.openai.com/settings/organization/billing/overview) y [Limits](https://platform.openai.com/settings/organization/limits) en la organización y el proyecto asociados a la clave de Render. Reintentar no resuelve un saldo agotado ni un límite de gasto.
+Un error 429 (`RESOURCE_EXHAUSTED`) puede indicar que se alcanzaron los límites de solicitudes, tokens o cuota del proyecto de Google. Revisa los límites del modelo y la facturación en la cuenta administradora. Un error 400 con `API_KEY_INVALID` o `API_KEY_EXPIRED`, o un 401/403, se muestra como credencial no aceptada. Un 404 indica que el modelo no está disponible.
 
-Dentro de cada proceso del servidor se ejecuta un trabajo a la vez; las consultas repetidas de un mismo trabajo no crean más ejecuciones. Ante 429 o 503 temporal, se respeta `Retry-After` (o 60 segundos si no está disponible) antes de reclamar trabajos nuevos. Los trabajos que esperan siguen en la base de datos y se retoman mediante la consulta autenticada del proyecto. El trabajo que recibió el error necesita **Reintentar solicitud**. La pausa no consume intentos adicionales. Esta coordinación es por proceso: otros servicios que usen la cuenta también consumen los límites del proveedor. Si escalas a varias instancias, añade coordinación compartida para el límite global.
+Dentro de cada proceso del servidor se ejecuta un trabajo a la vez; las consultas repetidas de un mismo trabajo no crean más ejecuciones. Ante 429 o 503 temporal, se respeta `Retry-After` o `RetryInfo.retryDelay` de Gemini (o 60 segundos si ninguno está disponible) antes de reclamar trabajos nuevos. Los trabajos que esperan siguen en la base de datos y se retoman mediante la consulta autenticada del proyecto. El trabajo que recibió el error necesita **Reintentar solicitud**. La pausa no consume intentos adicionales. Esta coordinación es por proceso: otros servicios que usen la cuenta también consumen los límites del proveedor. Si escalas a varias instancias, añade coordinación compartida para el límite global.
 
 Los presupuestos máximos de respuesta son 8.000 tokens para planes, 2.500 para resúmenes y bloqueos y 4.500 para otros análisis. Reducen la reserva de tokens en solicitudes breves; no amplían los límites de la cuenta. Si el error aparece desde la primera petición, comprueba en Limits que el modelo configurado tenga capacidad suficiente para el contexto y la respuesta.
 
@@ -69,6 +69,4 @@ Los presupuestos máximos de respuesta son 8.000 tokens para planes, 2.500 para 
 
 La compilación y las pruebas locales validan permisos, reservas, respuestas estructuradas y aprobaciones. La primera llamada real con tu cuenta, la descarga de archivos desde Storage y la ejecución en Render deben comprobarse después de configurar las credenciales.
 
-Referencias oficiales: [inicio con la API](https://developers.openai.com/api/docs/quickstart), [salidas estructuradas](https://developers.openai.com/api/docs/guides/structured-outputs), [modelo inicial](https://developers.openai.com/api/docs/models/gpt-5.4-mini), [claves de Supabase](https://supabase.com/docs/guides/getting-started/api-keys), [facturación de la API](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform), [condiciones de uso](https://openai.com/policies/terms-of-use/).
-
-Diagnóstico: [errores del proveedor](https://developers.openai.com/api/docs/guides/error-codes), [límites y tiempos de espera](https://developers.openai.com/api/docs/guides/rate-limits).
+Referencias oficiales: [API generateContent](https://ai.google.dev/api/generate-content), [salidas estructuradas](https://ai.google.dev/gemini-api/docs/structured-output), [modelos](https://ai.google.dev/gemini-api/docs/models), [claves de Supabase](https://supabase.com/docs/guides/getting-started/api-keys), [diagnóstico de Gemini](https://ai.google.dev/gemini-api/docs/troubleshooting).

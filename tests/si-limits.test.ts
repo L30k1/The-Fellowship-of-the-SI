@@ -3,6 +3,13 @@ import assert from "node:assert/strict";
 import { providerError, SIRunGate } from "../src/modules/si/provider-errors";
 import { siError } from "../src/modules/si/schemas";
 
+test("interpreta claves inválidas y RetryInfo de Gemini sin exponer detalles", () => {
+  assert.equal(providerError(400, { error: { details: [{ reason: "API_KEY_INVALID" }] } }, null).message, "SI_AUTH_ERROR");
+  const error = providerError(429, { error: { status: "RESOURCE_EXHAUSTED", details: [{ retryDelay: "32.5s" }] } }, null);
+  assert.equal(error.message, "SI_RATE_ERROR");
+  assert.equal(error.retryAfterSeconds, 33);
+});
+
 test("distingue créditos, gasto y cuota por código o tipo sin filtrar detalles del proveedor", () => {
   for (const [code, expected] of Object.entries({ credit_balance_exhausted: "SI_CREDIT_ERROR", project_spend_limit_exceeded: "SI_SPEND_ERROR", organization_spend_limit_exceeded: "SI_SPEND_ERROR", billing_hard_limit_reached: "SI_SPEND_ERROR", organization_usage_limit_exceeded: "SI_USAGE_ERROR", insufficient_quota: "SI_QUOTA_ERROR" })) {
     const error = providerError(429, { error: { code, type: "insufficient_quota", message: "secret-debug" } }, "60");

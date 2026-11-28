@@ -5,5 +5,5 @@ export function isSIConfigured() {
 }
 export function siConfig() {
   if (!isSIConfigured()) throw new Error("SI_NOT_CONFIGURED");
-  return { apiKey: process.env.SI_API_KEY!, databaseKey: process.env.SUPABASE_SECRET_KEY!, model: process.env.SI_MODEL || "gpt-5.4-mini" };
+  return { apiKey: process.env.SI_API_KEY!, databaseKey: process.env.SUPABASE_SECRET_KEY!, model: process.env.SI_MODEL || "gemini-4-hydrogen" };
 }

@@ -6,7 +6,9 @@ export class SIProviderError extends Error {
 }
 
 export function providerError(status: number, body: unknown, retryAfter: string | null, now = Date.now()) {
-  const error = (body && typeof body === "object" && "error" in body ? body.error : null) as { code?: unknown; type?: unknown } | null;
+  const error = (body && typeof body === "object" && "error" in body ? body.error : null) as { code?: unknown; type?: unknown; status?: unknown; details?: { reason?: string; retryDelay?: string }[] } | null;
+  const details = Array.isArray(error?.details) ? error.details : [];
+  if (status === 400 && details.some(detail => ["API_KEY_INVALID", "API_KEY_EXPIRED"].includes(detail?.reason ?? ""))) return new SIProviderError("SI_AUTH_ERROR");
   const code = typeof error?.code === "string" ? error.code : "";
   const quota: Record<string, string> = {
     credit_balance_exhausted: "SI_CREDIT_ERROR",
@@ -21,8 +23,9 @@ export function providerError(status: number, body: unknown, retryAfter: string 
   if (code === "model_not_found" || status === 404) return new SIProviderError("SI_MODEL_ERROR");
   if (status === 401 || status === 403) return new SIProviderError("SI_AUTH_ERROR");
   if (status === 429 || status === 503) {
+    const delay = details.find(detail => typeof detail?.retryDelay === "string" && /^\d+(\.\d+)?s$/.test(detail.retryDelay))?.retryDelay;
     const seconds = retryAfter && /^\d+(\.\d+)?$/.test(retryAfter.trim())
-      ? Number(retryAfter) : retryAfter ? (Date.parse(retryAfter) - now) / 1000 : NaN;
+      ? Number(retryAfter) : retryAfter ? (Date.parse(retryAfter) - now) / 1000 : delay ? Number(delay.slice(0, -1)) : NaN;
     // Preserve long provider delays without keeping a server request asleep.
     return new SIProviderError(status === 429 ? "SI_RATE_ERROR" : "SI_BUSY_ERROR", Number.isFinite(seconds) ? Math.max(1, Math.ceil(seconds)) : 60);
   }
