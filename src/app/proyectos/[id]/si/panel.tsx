@@ -5,10 +5,12 @@ import { siKindLabels } from "@/modules/si/schemas";
 import { getProjectTeam } from "@/modules/team/data";
 import type { ProjectRole } from "@/modules/projects/rules";
 import { SIRequest, SIPoll, SIPlanEditor, SIApply, SIRetry } from "./forms";
+import { PlannerBrief } from "./planner-brief";
 
-export async function SIPanel({ projectId, taskId = null, role, viewerId, taskState, isTaskOwner = false }: {
+export async function SIPanel({ projectId, taskId = null, role, viewerId, taskState, isTaskOwner = false, objective }: {
   projectId: string; taskId?: string | null; role: ProjectRole; viewerId: string;
   taskState?: { status: string; review_state: string }; isTaskOwner?: boolean;
+  objective?: string;
 }) {
   const [{ runs, sources, needsMigration }, { members }] = await Promise.all([getSIRuns(projectId, taskId), getProjectTeam(projectId, role)]);
   const ready = isSIConfigured();
@@ -23,21 +25,23 @@ export async function SIPanel({ projectId, taskId = null, role, viewerId, taskSt
       return <li key={id}><Link className="text-link" href={`${source.task_id ? `/proyectos/${projectId}/tareas/${source.task_id}` : `/proyectos/${projectId}`}#message-${id}`}>{source.body.slice(0, 160)}{source.body.length > 160 ? "…" : ""}</Link></li>;
     })}</ul></details>;
   }
-  return <section className="si-panel panel" aria-label={taskId ? "SI de la actividad" : "SI del proyecto"}>
+  return <section className="si-panel panel" id={taskId ? "si-actividad" : "plan-con-si"} aria-label={taskId ? "SI de la actividad" : "SI del proyecto"}>
     <div className="section-heading"><div><p className="eyebrow">SUPER INTELIGENCIA</p><h2>{taskId ? "SI de la actividad" : "Tu dirección de operaciones"}</h2></div><span className="badge">{ready ? "Configuración presente" : "Conexión pendiente"}</span></div>
     {needsMigration ? <p className="notice">Aplica <code>202611280004_si.sql</code> en Supabase para activar las solicitudes y propuestas de la SI.</p> : <>
       {!ready && <p className="notice">El líder debe configurar la conexión de la SI en el servidor de Render. Después estará disponible para el equipo desde la dirección publicada.</p>}
       <p className="muted">La SI analiza el contexto de este proyecto. Sus cambios al plan requieren aprobación del líder. Las revisiones de entregas requieren además la aprobación humana.</p>
+      {!taskId && leader && objective && <PlannerBrief key={projectId} projectId={projectId} objective={objective} ready={ready} busy={runs.some(run => run.kind === "plan" && ["queued", "running"].includes(run.status))} />}
       <div className="si-actions">
-        {!taskId && leader && <><SIRequest projectId={projectId} kind="plan" label="Proponer plan de actividades" disabled={!ready} /><SIRequest projectId={projectId} kind="assign" label="Recomendar asignaciones" disabled={!ready} /></>}
+        {!taskId && leader && <div id="asignaciones-si"><SIRequest projectId={projectId} kind="assign" label="Asignar actividades por capacidades" disabled={!ready} /></div>}
         <SIRequest projectId={projectId} taskId={taskId} kind="summary" label="Resumen ejecutivo" disabled={!ready} />
         {!taskId && <SIRequest projectId={projectId} kind="audit" label="Analizar acuerdos y cambios" disabled={!ready} />}
         {taskId && taskState?.status === "blocked" && <SIRequest projectId={projectId} taskId={taskId} kind="unblock" label="Pedir ayuda con el bloqueo" disabled={!ready} />}
         {taskId && taskState?.review_state === "si_pending" && (leader || isTaskOwner) && <SIRequest projectId={projectId} taskId={taskId} kind="review" label="Revisar entrega con SI" disabled={!ready} />}
       </div>
-      <p className="muted">Contexto reciente: hasta 30 actividades y 40 mensajes. Cada solicitud puede consumir recursos de la API. Las últimas 8 solicitudes aparecen aquí.</p>
+      {!taskId && leader && <details className="disclosure"><summary>Volver a proponer un plan con las indicaciones guardadas</summary><SIRequest projectId={projectId} kind="plan" label="Solicitar otra propuesta de actividades" disabled={!ready} /></details>}
+      <p className="muted">Contexto reciente: hasta 30 actividades y 40 mensajes. Cada solicitud puede consumir recursos de la API. Aquí se conservan el plan pendiente de revisión, las propuestas recientes y las últimas solicitudes.</p>
       {ready && <SIPoll projectId={projectId} activeIds={active} />}
-      <div className="si-results">{runs.map(run => <details className="si-result disclosure" key={run.id} open={runs[0]?.id === run.id}>
+      <div className="si-results">{runs.map(run => <details className="si-result disclosure" id={`si-run-${run.id}`} key={run.id} open={runs[0]?.id === run.id}>
         <summary>{siKindLabels[run.kind]} · {statuses[run.status]}</summary>
         <p className="muted">{new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" }).format(new Date(run.created_at))}</p>
         {["queued", "running"].includes(run.status) && <p role="status">La solicitud está guardada. Puedes seguir trabajando mientras la SI prepara el resultado.</p>}

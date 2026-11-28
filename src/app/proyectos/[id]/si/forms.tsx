@@ -41,7 +41,7 @@ export function SIPlanEditor({ projectId, runId, tasks, members }: { projectId: 
   const [draft, setDraft] = useState(tasks);
   const [state, action, pending] = useActionState(useSI.bind(null, projectId, null), {} as SIState);
   function change(index: number, field: keyof SIDraftTask, value: string | number) { setDraft(current => current.map((task, i) => i === index ? { ...task, [field]: value } : task)); }
-  return <form action={action} className="form-stack"><input type="hidden" name="operation" value="apply" /><input type="hidden" name="runId" value={runId} /><input type="hidden" name="tasks" value={JSON.stringify(draft)} />
+  return <form action={action} className="form-stack" onInvalidCapture={event => { (event.target as HTMLInputElement).closest("details")?.setAttribute("open", ""); }}><input type="hidden" name="operation" value="apply" /><input type="hidden" name="runId" value={runId} /><input type="hidden" name="tasks" value={JSON.stringify(draft)} />
     {draft.map((task, index) => <details className="si-draft disclosure" key={index}><summary>{task.title}</summary><div className="form-stack">
       <label>Título<input value={task.title} required minLength={3} maxLength={160} onChange={event => change(index, "title", event.target.value)} /></label>
       <label>Descripción<textarea value={task.description} maxLength={5000} onChange={event => change(index, "description", event.target.value)} /></label>

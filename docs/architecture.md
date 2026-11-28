@@ -55,6 +55,10 @@ Las respuestas remotas usan esquema JSON estricto y validación Zod adicional. S
 
 Las propuestas de planificación pueden ajustarse antes de aprobarse. Las propuestas de asignación o cambios desde mensajes conservan las versiones de tareas y fuentes consultadas. `apply_si_run` exige al líder, comprueba versiones y aplica el conjunto dentro de una transacción. Una propuesta ya aplicada no se ejecuta dos veces. Las recomendaciones y los resúmenes no modifican el tablero.
 
+La guía del proyecto prioriza revisiones del líder y bloqueos, muestra el plan que está pendiente de aprobación y da acceso directo al equipo. Las indicaciones del líder se validan para caber en un mensaje de 4000 caracteres, se guardan en la conversación y se recuperan completas en el contexto de SI aun cuando salgan de los 40 mensajes recientes. La consulta comprueba el proyecto y la autoría del líder actual. Si faltan datos esenciales, la SI puede responder con preguntas en lugar de inventar actividades.
+
+El plan pendiente se conserva visible aunque lleguen análisis nuevos del chat. La página de personas permite lotes de hasta diez invitaciones: cada una pasa por la función original de PostgreSQL con sus comprobaciones de líder y correo. El lote informa éxitos y fallos por separado; no se presenta como una operación atómica. Las personas solo cuentan como incorporadas después de aceptar su invitación.
+
 ## Siguientes etapas
 
 1. Activar credenciales en Render y verificar la primera llamada real con la cuenta del proyecto.

@@ -39,8 +39,8 @@ No hace falta crear otro servidor, instalar Python o conectar la computadora loc
 Entra a la URL HTTPS de Render e inicia sesión:
 
 1. Abre un proyecto. El espacio **Super Inteligencia** indica si las variables necesarias están presentes; esto no certifica todavía que la clave o la cuota sean válidas.
-2. Como líder pulsa **Proponer plan de actividades**. Espera el resultado, revisa y edita las tareas propuestas y pulsa **Aprobar plan y crear actividades**. Nada se crea hasta esa aprobación.
-3. **Recomendar asignaciones** propone responsables, plazos u horas para tareas existentes. Los cambios requieren aprobación del líder y no sobrescriben versiones que hayan cambiado desde el análisis.
+2. Como líder abre **Actividades con SI**. En **Trabajar las actividades con la SI**, describe el resultado, requisitos, restricciones, fecha y dudas. Pulsa **Guardar indicaciones y proponer actividades**. Se guardan las indicaciones completas del líder para los análisis posteriores. Si falta información indispensable, la SI solicita aclaraciones; si puede avanzar, propone un plan ajustable. Espera el resultado, revisa y edita las tareas y pulsa **Aprobar plan y crear actividades**. Nada se crea hasta esa aprobación.
+3. En **Añadir personas**, incorpora al equipo mediante invitaciones. Cada persona acepta y registra sus habilidades. **Asignar actividades por capacidades** propone responsables, plazos u horas para tareas existentes. Los cambios requieren aprobación del líder y no sobrescriben versiones que hayan cambiado desde el análisis.
 4. Cualquier integrante puede pedir un **Resumen ejecutivo** o **Analizar acuerdos y cambios**. Las decisiones y propuestas enlazan los mensajes de origen. El contexto está limitado a las últimas tareas y conversaciones indicadas en pantalla.
 5. Al reportar un bloqueo se solicita una recomendación. En la actividad también puedes usar **Pedir ayuda con el bloqueo**.
 6. Al enviar una entrega se solicita su revisión. La SI inspecciona archivos privados JPG, PNG, WebP, PDF o TXT y compara los requisitos. Su preaprobación habilita la revisión del líder; la del supervisor se mantiene cuando corresponde.
@@ -48,7 +48,7 @@ Entra a la URL HTTPS de Render e inicia sesión:
 
 ## Límites y comportamiento
 
-- Se consideran hasta 30 actividades, 30 perfiles y 40 mensajes recientes. Algunos campos se recortan; la tarea específica conserva sus requisitos completos. No se afirma haber revisado el historial entero.
+- Se consideran hasta 30 actividades, 30 perfiles y 40 mensajes recientes. Algunos campos se recortan; la tarea específica y las últimas indicaciones del líder conservan su contenido completo. No se afirma haber revisado el historial entero.
 - En una revisión se inspeccionan hasta 5 archivos, con un total de hasta 12 MB. Un TXT de más de 50.000 caracteres no se inspecciona. Adjunta un archivo más pequeño o un PDF si necesitas comprobar ese contenido.
 - Los enlaces externos se incluyen como referencias, pero no se abren. Una URL por sí sola no permite verificar una entrega; adjunta archivos verificables. No se ejecutan comandos, código de repositorios ni instrucciones incluidas en los documentos.
 - Cada proyecto puede crear hasta 50 solicitudes en 24 horas, incluidas las automáticas; cada cuenta puede crear hasta 5 por minuto. Un trabajo tiene un máximo de 3 intentos de procesamiento.

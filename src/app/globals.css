@@ -79,3 +79,29 @@
 .si-sources summary { font-size: .875rem; cursor: pointer; color: var(--teal); }
 .si-panel .field-grid { grid-template-columns: 1fr; }
 .task-side > .si-panel { margin-top: 0; }
+
+/* Guía del líder y personas */
+.project-nav { display: flex; flex-wrap: wrap; gap: 12px; padding: 18px 0; margin: 0 0 20px; border-bottom: 1px solid var(--line); }
+.project-nav a { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; background: white; color: var(--teal); }
+.project-guide { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); gap: 28px; background: #eaf4f0; border: 1px solid #b9d9cf; border-radius: 14px; padding: 30px; margin-bottom: 28px; scroll-margin-top: 24px; }
+.project-guide h2 { font-size: 1.75rem; margin: 12px 0; }
+.project-guide .actions { margin: 24px 0 14px; flex-wrap: wrap; }
+.guide-main > p { max-width: 640px; }
+.guide-hint { font-size: .875rem; color: var(--muted); }
+.guide-team { border-left: 1px solid #c3d9cf; padding-left: 28px; }
+.guide-count { font: 800 2.5rem 'Manrope',system-ui,sans-serif; }
+.guide-team > p { margin: 8px 0; }
+.team-preview { list-style: none; padding: 0; margin: 20px 0; }
+.team-preview li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: 8px 0; border-bottom: 1px solid #c3d9cf; overflow-wrap: anywhere; }
+.team-preview span { color: var(--muted); font-size: .8rem; }
+.invite-person { border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin: 0; display: grid; gap: 14px; min-width: 0; }
+.invite-person legend { font-weight: 700; padding: 0 6px; }
+.invite-person label, .created-invitation label { display: grid; gap: 7px; font-size: .9rem; font-weight: 600; }
+.created-invitation { margin-top: 24px; }
+.created-invitation h4 { margin-bottom: 12px; }
+.planner-brief { padding: 22px; background: #f3f8f5; border: 1px solid #c4dcd1; border-radius: 10px; }
+#plan-con-si, #asignaciones-si, #tablero { scroll-margin-top: 24px; }
+@media(max-width:850px) { .project-guide { grid-template-columns: 1fr; } .guide-team { border-left: 0; padding-left: 0; border-top: 1px solid #c3d9cf; padding-top: 20px; } }
+@media(max-width:550px) { .project-guide, .planner-brief { padding: 20px; } }
+#invitar-personas, .si-result { scroll-margin-top: 24px; }
+.si-actions > #asignaciones-si { flex: 1 1 210px; }

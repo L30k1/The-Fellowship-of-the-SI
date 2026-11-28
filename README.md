@@ -53,6 +53,10 @@ Pendiente: probar la primera llamada real con las credenciales del proyecto, sol
 
 Consulta `docs/architecture.md` para estructura y comprobaciones de permisos.
 
+## Recorrido del líder
+
+El proyecto muestra una guía con el siguiente paso según el estado real: preparar actividades con SI, revisar su propuesta, incorporar personas, distribuir trabajo o atender revisiones y bloqueos. **Actividades con SI** recoge requisitos y dudas del líder antes de proponer el plan. **Añadir personas** abre la página del equipo y permite generar hasta 10 invitaciones por lote, con roles individuales y resultados separados. Estas mejoras utilizan las cuatro migraciones existentes; basta con desplegar el código actualizado.
+
 ## Publicar en Render
 
 El repositorio incluye `render.yaml` y `.node-version`. Sigue [la guía de despliegue](docs/render-deploy.md) para crear el Web Service, configurar las dos variables de Supabase y actualizar la URL de autenticación. Los cambios deben estar subidos a GitHub antes del despliegue.

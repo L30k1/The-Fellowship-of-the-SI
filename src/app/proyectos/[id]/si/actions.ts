@@ -7,6 +7,7 @@ import { isSIConfigured } from "@/modules/si/config";
 import { enqueueSI, scheduleSIRun } from "@/modules/si/schedule";
 import { siKindSchema, siError, type SIState } from "@/modules/si/schemas";
 import { taskSchema } from "@/modules/tasks/schemas";
+import { leaderBriefSchema, leaderBriefMessage } from "@/modules/projects/brief";
 
 export async function useSI(projectId: string, taskId: string | null, _previous: SIState, form: FormData): Promise<SIState> {
   if (!z.uuid().safeParse(projectId).success || (taskId && !z.uuid().safeParse(taskId).success)) return { error: "El contexto no es válido." };
@@ -14,6 +15,27 @@ export async function useSI(projectId: string, taskId: string | null, _previous:
   const { data: membership } = await client.from("project_members").select("role").eq("project_id", projectId).eq("user_id", user.id).maybeSingle();
   if (!membership) return { error: "No tienes acceso a este proyecto." };
   const operation = form.get("operation");
+  if (operation === "guided-plan") {
+    if (membership.role !== "leader") return { error: "Solo el líder puede definir el contexto del plan." };
+    const brief = leaderBriefSchema.safeParse(Object.fromEntries(form));
+    if (!brief.success) return { error: "Describe el resultado y los requisitos con al menos 10 caracteres. Revisa la fecha objetivo." };
+    const { data: active, error: activeError } = await client.from("si_runs").select("id").eq("project_id", projectId).is("task_id", null)
+      .eq("kind", "plan").in("status", ["queued", "running"]).limit(1);
+    if (activeError) return { error: siError(activeError.message, activeError.code) };
+    if (active?.length) return { error: "La SI ya está preparando un plan. Espera el resultado antes de enviar otra definición." };
+    const { error: contextError } = await client.rpc("send_project_message", {
+      target_project: projectId, target_task: null, message_body: leaderBriefMessage(brief.data),
+    });
+    if (contextError) return { error: "No pudimos guardar tus indicaciones. Intenta de nuevo." };
+    if (!isSIConfigured()) {
+      revalidatePath(`/proyectos/${projectId}`);
+      return { message: "Tus indicaciones están guardadas en la conversación del proyecto. Configura la conexión de la SI para generar las actividades." };
+    }
+    try { await enqueueSI(client, projectId, null, "plan"); }
+    catch { revalidatePath(`/proyectos/${projectId}`); return { message: "Tus indicaciones están guardadas.", error: "No pudimos iniciar el plan. Revisa la conexión o los límites de la SI y vuelve a solicitarlo." }; }
+    revalidatePath(`/proyectos/${projectId}`);
+    return { message: "La SI está preparando el plan con tus indicaciones. Revisa aquí su propuesta y las preguntas que necesite resolver." };
+  }
   if (operation === "apply") {
     if (membership.role !== "leader") return { error: "Solo el líder puede aprobar cambios al plan." };
     const id = z.uuid().safeParse(form.get("runId"));

@@ -2,10 +2,10 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import { z } from "zod";
-import { TeamPanel } from "./equipo/panel";
-import type { ProjectRole, ApprovalMode } from "@/modules/projects/rules";
+import type { ProjectRole } from "@/modules/projects/rules";
 import { ExecutionPanel } from "./tareas/panels";
 import { SIPanel } from "./si/panel";
+import { ProjectGuide } from "./guide";
 
 export default async function Project({ params }: { params: Promise<{ id: string }> }) {
   const { client, user } = await requireUser();
@@ -23,11 +23,10 @@ export default async function Project({ params }: { params: Promise<{ id: string
       <p className="eyebrow">{project.context === "academic" ? "PROYECTO ACADÉMICO" : "PROYECTO EMPRESARIAL"}</p>
       <h1>{project.name}</h1>
     </div><span className="badge">{roles[membership.role]}</span></div>
+    <nav className="project-nav" aria-label="Secciones del proyecto"><a href="#guia-del-proyecto">Siguiente paso</a><a href="#plan-con-si">Actividades con SI</a><Link href={`/proyectos/${id}/equipo`}>{membership.role === "leader" ? "Añadir personas" : "Personas"}</Link><a href="#tablero">Tablero</a></nav>
+    <ProjectGuide projectId={id} viewerId={user.id} role={membership.role as ProjectRole} />
     <article className="panel"><h2>El objetivo compartido</h2><p className="preserve">{project.objective}</p></article>
-    <SIPanel projectId={id} role={membership.role as ProjectRole} viewerId={user.id} />
+    <SIPanel projectId={id} role={membership.role as ProjectRole} viewerId={user.id} objective={project.objective} />
     <ExecutionPanel projectId={id} role={membership.role as ProjectRole} />
-    <details className="disclosure team-disclosure"><summary>Equipo y aprobación final</summary>
-      <TeamPanel projectId={id} viewerId={user.id} role={membership.role as ProjectRole} approvalMode={project.final_approval as ApprovalMode} />
-    </details>
   </section>;
 }

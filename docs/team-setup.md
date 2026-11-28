@@ -10,12 +10,14 @@ Si aparece un error, conserva el mensaje y ejecuta `ROLLBACK` si el editor indic
 
 1. Inicia la aplicación con `iniciar.cmd` y entra con la cuenta que creó el proyecto.
 2. Abre **Proyectos** y selecciona el proyecto.
-3. Abre **Equipo y aprobación final**. En **El equipo del proyecto**, escribe el correo de otra cuenta y selecciona **Integrante** o **Supervisor**.
-4. Pulsa **Crear enlace de invitación**, después **Copiar enlace**. Compártelo con esa persona. La aplicación no envía un correo de invitación automáticamente.
+3. Pulsa **Añadir personas** en la navegación del proyecto. Se abre una página dedicada con las personas incorporadas, las invitaciones y la aprobación final.
+4. Añade de 1 a 10 correos sin repetir y selecciona **Integrante** o **Supervisor** para cada persona. Pulsa **Invitar persona** o **Invitar a N personas**, copia cada enlace y compártelo con su destinatario. La aplicación no envía un correo de invitación automáticamente. Si una invitación falla, se informa por separado y se conservan los enlaces creados correctamente.
 5. Abre el enlace con la cuenta invitada. Para probar desde el mismo equipo puedes usar una ventana privada del navegador, manteniendo la sesión del líder en la ventana normal.
 6. La cuenta invitada debe tener exactamente ese correo, confirmado en Supabase. Pulsa **Aceptar invitación**; el proyecto aparecerá en sus proyectos.
 
 El enlace vence en siete días. Solo se muestra al crearlo; si lo pierdes, revoca la invitación pendiente y crea una nueva. Si fue aceptada, revocarla ya no retira a la persona del equipo.
+
+El contador de personas incorporadas solo aumenta al aceptar. Las invitaciones pendientes aparecen por separado. Cada integrante completa sus habilidades desde **Mi perfil**; después, vuelve al proyecto y usa **Asignar actividades por capacidades** para pedir una propuesta a la SI.
 
 ## Supervisor y aprobación final
 

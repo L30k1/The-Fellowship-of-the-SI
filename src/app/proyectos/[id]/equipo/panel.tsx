@@ -1,6 +1,7 @@
 import { getProjectTeam } from "@/modules/team/data";
 import type { ProjectRole, ApprovalMode } from "@/modules/projects/rules";
-import { TeamForm, InviteForm } from "./forms";
+import { TeamForm } from "./forms";
+import { BulkInvite } from "./bulk-invite";
 
 const labels = { leader: "Líder", supervisor: "Supervisor", member: "Integrante" };
 
@@ -10,7 +11,7 @@ export async function TeamPanel({ projectId, viewerId, role, approvalMode }: {
   const { members, invitations, needsMigration } = await getProjectTeam(projectId, role);
   const isLeader = role === "leader";
   const hasSupervisor = members.some(member => member.role === "supervisor");
-  return <section className="team-section" aria-labelledby="team-title">
+  return <section className="team-section" aria-labelledby="team-title" id="personas">
     <div className="section-heading"><div><p className="eyebrow">PERSONAS Y RESPONSABILIDADES</p><h2 id="team-title">El equipo del proyecto</h2></div><span className="badge">{members.length} {members.length === 1 ? "persona" : "personas"}</span></div>
     {needsMigration && <div className="notice" role="status"><strong>Activa la gestión del equipo</strong><p>Aplica la migración <code>202611280002_project_team.sql</code> en el SQL Editor de Supabase. Conserva las tablas y datos que ya tienes.</p></div>}
     <div className="team-grid">
@@ -33,9 +34,9 @@ export async function TeamPanel({ projectId, viewerId, role, approvalMode }: {
           <p className="muted">Esta configuración se aplica a las nuevas entregas que se envíen a revisión. Las revisiones de la SI y del líder son obligatorias.</p>
         </div>
       </div>
-      {isLeader && !needsMigration && <div className="panel"><h3>Invitar al proyecto</h3><p className="muted">Genera un enlace para una persona y compártelo por el medio que prefieras.</p><InviteForm projectId={projectId} pendingIds={invitations.map(invitation => invitation.id)} />
+      {isLeader && !needsMigration && <div className="panel" id="invitar-personas"><h3>Añadir personas</h3><p className="muted">Añade hasta 10 personas a la vez, asigna sus roles y comparte el enlace de cada una. Se incorporan al proyecto cuando aceptan su invitación.</p><BulkInvite key={projectId} projectId={projectId} pendingIds={invitations.map(invitation => invitation.id)} />
         {invitations.length > 0 && <div className="pending-invitations"><h3>Invitaciones pendientes</h3><ul className="member-list">{invitations.map(invitation => <li key={invitation.id}><strong className="wrap">{invitation.email}</strong><p className="muted">{labels[invitation.role]} · Vence el {new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeZone: "America/Mexico_City" }).format(new Date(invitation.expires_at))}</p><TeamForm projectId={projectId} buttonLabel="Revocar invitación"><input type="hidden" name="operation" value="revoke" /><input type="hidden" name="invitationId" value={invitation.id} /></TeamForm></li>)}</ul></div>}
-        <p className="muted">Si trabajas en local, prueba el enlace con otra cuenta en una ventana privada del mismo equipo. Para colaborar desde otros equipos necesitarás publicar la aplicación.</p>
+        <p className="muted">Los enlaces usan la dirección desde la que estás trabajando. Créelos desde la aplicación publicada en Render para invitar a personas desde otros equipos. Las invitaciones no se envían por correo automáticamente.</p>
       </div>}
     </div>
   </section>;

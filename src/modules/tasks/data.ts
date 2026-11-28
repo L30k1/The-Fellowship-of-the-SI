@@ -2,6 +2,7 @@ import "server-only";
 import { requireUser } from "@/lib/session";
 import type { TaskStatus, ReviewState } from "./schemas";
 import type { ApprovalMode } from "@/modules/projects/rules";
+import { cache } from "react";
 
 export type Task = {
   id: string; project_id: string; title: string; description: string; acceptance_criteria: string;
@@ -14,13 +15,13 @@ export type TaskReview = { id: string; stage: string; actor_id: string | null; a
 export type Message = { id: string; author_id: string; body: string; created_at: string };
 export type ProjectEvent = { id: string; actor_id: string | null; source: string; event_type: string; payload: Record<string, unknown>; created_at: string };
 
-export async function getTaskBoard(projectId: string) {
+export const getTaskBoard = cache(async function getTaskBoard(projectId: string) {
   const { client } = await requireUser();
   const { data, error } = await client.from("tasks").select("*").eq("project_id", projectId).order("created_at");
   if (error && ["PGRST205", "42P01"].includes(error.code)) return { tasks: [] as Task[], needsMigration: true };
   if (error) throw new Error("No se pudo consultar el tablero.");
   return { tasks: (data ?? []) as Task[], needsMigration: false };
-}
+});
 
 export async function getTaskDetail(projectId: string, taskId: string) {
   const { client } = await requireUser();

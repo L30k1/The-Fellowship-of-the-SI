@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/session";
-import { invitationSchema, memberRoleSchema, teamError, type TeamActionState } from "@/modules/team/schemas";
+import { invitationSchema, bulkInvitationsSchema, memberRoleSchema, teamError, type TeamActionState } from "@/modules/team/schemas";
 
 export async function manageTeam(projectId: string, _previous: TeamActionState, form: FormData): Promise<TeamActionState> {
   if (!z.uuid().safeParse(projectId).success) return { error: "El proyecto no es válido." };
@@ -13,6 +13,27 @@ export async function manageTeam(projectId: string, _previous: TeamActionState, 
   if (error || membership?.role !== "leader") return { error: "Solo el líder puede gestionar el equipo." };
 
   const operation = form.get("operation");
+  if (operation === "invite-many") {
+    const raw = form.get("invitations");
+    if (typeof raw !== "string" || raw.length > 6000) return { error: "Revisa los correos y roles de las personas invitadas." };
+    let parsed;
+    try { parsed = bulkInvitationsSchema.safeParse(JSON.parse(raw)); }
+    catch { return { error: "No se pudo leer la lista de personas." }; }
+    if (!parsed.success) return { error: "Añade de 1 a 10 correos válidos, sin repetir, con su rol." };
+    const invitations: NonNullable<TeamActionState["invitations"]> = [];
+    const failures: string[] = [];
+    for (const person of parsed.data) {
+      const { data, error: inviteError } = await client.rpc("create_project_invitation", {
+        target_project: projectId, invite_email: person.email, invite_role: person.role,
+      });
+      const invitation = data?.[0];
+      if (inviteError || !invitation) failures.push(`${person.email}: ${teamError(inviteError?.message ?? "", inviteError?.code)}`);
+      else invitations.push({ id: invitation.invitation_id, email: person.email, role: person.role, path: `/invitaciones/${invitation.token}` });
+    }
+    revalidatePath(`/proyectos/${projectId}`);
+    revalidatePath(`/proyectos/${projectId}/equipo`);
+    return { invitations, failures, message: invitations.length ? `Se crearon ${invitations.length} invitaciones. Comparte cada enlace con la persona correspondiente.` : undefined };
+  }
   if (operation === "invite") {
     const parsed = invitationSchema.safeParse(Object.fromEntries(form));
     if (!parsed.success) return { error: "Revisa el correo y el rol de la invitación." };
@@ -57,5 +78,6 @@ export async function manageTeam(projectId: string, _previous: TeamActionState, 
 
   if (result.error) return { error: teamError(result.error.message, result.error.code) };
   revalidatePath(`/proyectos/${projectId}`);
+  revalidatePath(`/proyectos/${projectId}/equipo`);
   return { message };
 }

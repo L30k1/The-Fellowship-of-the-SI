@@ -6,6 +6,10 @@ export const invitationSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
   role: teamRoleSchema,
 });
+export const bulkInvitationsSchema = z.array(invitationSchema).min(1).max(10).refine(
+  invitations => new Set(invitations.map(invitation => invitation.email)).size === invitations.length,
+  { message: "Cada correo debe aparecer una sola vez." },
+);
 export const memberRoleSchema = z.object({ userId: z.uuid(), role: teamRoleSchema });
 
 // Solo se admite volver a una invitación local; nunca a una URL arbitraria.
@@ -19,6 +23,8 @@ export type TeamActionState = {
   message?: string;
   invitationId?: string;
   invitationPath?: string;
+  invitations?: { id: string; email: string; role: "member" | "supervisor"; path: string }[];
+  failures?: string[];
 };
 
 export function teamError(message: string, code?: string) {

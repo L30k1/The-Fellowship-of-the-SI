@@ -1,0 +1,20 @@
+import type { TaskStatus, ReviewState } from "@/modules/tasks/schemas";
+
+export type GuideTask = { id: string; assignee_id: string; status: TaskStatus; review_state: ReviewState };
+export function leaderNextStep(input: { projectId: string; leaderId: string; memberCount: number; pendingInvites: number; tasks: GuideTask[]; plan?: { id: string; status: string; taskCount: number } }) {
+  const base = `/proyectos/${input.projectId}`;
+  const review = input.tasks.find(task => task.review_state === "leader_pending");
+  if (review) return { title: "Una entrega necesita tu visto bueno", body: "La SI terminó su revisión. Comprueba las evidencias y registra tu decisión para que el equipo pueda avanzar.", href: `${base}/tareas/${review.id}`, label: "Revisar la entrega" };
+  const blocked = input.tasks.find(task => task.status === "blocked");
+  if (blocked) return { title: "Ayuda al equipo a retomar el trabajo", body: "Hay una actividad detenida. Revisa el motivo, pide recomendaciones a la SI y coordina la solución con su responsable.", href: `${base}/tareas/${blocked.id}`, label: "Atender el bloqueo" };
+  if (!input.tasks.length && input.plan) {
+    if (["queued", "running"].includes(input.plan.status)) return { title: "La SI está preparando el plan", body: "Tu solicitud está guardada. Mientras llega la propuesta, puedes incorporar personas para completar el contexto del equipo.", href: `${base}/equipo`, label: "Añadir personas mientras se prepara el plan" };
+    if (input.plan.status === "completed" && input.plan.taskCount) return { title: "Tu propuesta de actividades está lista para revisar", body: "Revisa los requisitos, responsables y tiempos que propuso la SI. Puedes ajustar o quitar actividades antes de aprobarlas y crearlas en el tablero.", href: `#si-run-${input.plan.id}`, label: "Revisar y aprobar actividades" };
+    if (input.plan.status === "completed") return { title: "La SI necesita algunas aclaraciones", body: "Revisa sus preguntas y recomendaciones. Añade la información faltante para que pueda proponer un plan útil sin inventar requisitos.", href: `#si-run-${input.plan.id}`, label: "Ver las preguntas de la SI" };
+  }
+  if (!input.tasks.length) return { title: "Construyamos el plan con la SI", body: "Describe lo que debe entregar el equipo, sus requisitos y tus dudas. La SI propondrá actividades, criterios y tiempos para que los revises antes de crearlas.", href: "#plan-con-si", label: "Preparar actividades con SI" };
+  if (input.tasks.every(task => task.status === "done")) return { title: "Todas las actividades actuales están aprobadas", body: "Contrasta el resultado con el objetivo del proyecto. Puedes pedir un resumen a la SI y definir si hace falta alguna actividad adicional.", href: "#plan-con-si", label: "Revisar el resultado con SI" };
+  if (input.memberCount === 1) return { title: input.pendingInvites ? "El equipo está por incorporarse" : "Añade a las personas que construirán el proyecto", body: input.pendingInvites ? `Hay ${input.pendingInvites} invitaciones pendientes. Comparte sus enlaces; cada persona debe entrar con el correo invitado y aceptar.` : "Invita a integrantes y, si corresponde, a un docente o jefe como supervisor. Cada persona completará sus capacidades en su propio perfil.", href: `${base}/equipo`, label: input.pendingInvites ? "Ver personas e invitaciones" : "Añadir personas" };
+  if (input.tasks.filter(task => task.status !== "done").every(task => task.assignee_id === input.leaderId)) return { title: "Distribuye el trabajo según las capacidades del equipo", body: "Las actividades abiertas siguen a tu nombre. Cuando el equipo complete sus habilidades, pide una propuesta de asignación y aprueba los cambios que correspondan.", href: "#asignaciones-si", label: "Pedir propuesta de asignación" };
+  return { title: "Acompaña el siguiente avance", body: "Consulta el tablero, conversa con los responsables y pide a la SI un resumen cuando necesites contexto. Las entregas pasarán por las revisiones acordadas.", href: "#tablero", label: "Ver el trabajo del equipo" };
+}

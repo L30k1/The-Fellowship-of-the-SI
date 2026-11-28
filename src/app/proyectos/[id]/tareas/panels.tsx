@@ -15,7 +15,7 @@ export async function ExecutionPanel({ projectId, role }: { projectId: string; r
   const [{ tasks, needsMigration }, { members }] = await Promise.all([getTaskBoard(projectId), getProjectTeam(projectId, role)]);
   if (needsMigration) return <div className="notice"><strong>Activa el tablero y las entregas</strong><p>Aplica la migración <code>202611280003_execution.sql</code> en Supabase. Después podrás crear tareas, adjuntar evidencias y conversar con el equipo.</p></div>;
   const done = tasks.filter(task => task.status === "done").length;
-  return <section className="execution-section" aria-labelledby="board-title">
+  return <section className="execution-section" id="tablero" aria-labelledby="board-title">
     <div className="section-heading"><div><p className="eyebrow">DEL PLAN A LA ENTREGA</p><h2 id="board-title">Tablero del proyecto</h2><p className="muted">{done} de {tasks.length} actividades terminadas</p></div><LiveProject projectId={projectId} /></div>
     {role === "leader" && <details className="panel disclosure"><summary>Crear una actividad</summary><TaskForm projectId={projectId} buttonLabel="Crear actividad"><input type="hidden" name="operation" value="create" /><TaskFields members={members} /></TaskForm></details>}
     <div className="board">{(Object.keys(statusLabels) as TaskStatus[]).map((status, index) => {
