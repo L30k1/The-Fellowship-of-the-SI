@@ -4,11 +4,13 @@ La SI se ejecuta en el servidor de Render y utiliza un proveedor remoto mediante
 
 ## 1. Obtener la clave del proveedor
 
-La integración utiliza la API de Gemini de Google. La cuenta y la clave deben ser gestionadas por una persona adulta o por la institución, conforme a los [requisitos de uso de Google AI Studio y Gemini API](https://ai.google.dev/gemini-api/terms). El administrador puede obtener la clave en [Google AI Studio](https://aistudio.google.com/api-keys) y guardarla directamente en las variables del servidor.
+La integración utiliza la API de Gemini de Google. La cuenta y la clave deben ser gestionadas por una persona adulta o por la institución, conforme a los [requisitos de uso de Gemini](https://ai.google.dev/gemini-api/terms). El administrador puede obtener la clave en el [panel de claves de Google](https://aistudio.google.com/api-keys) y guardarla directamente en las variables del servidor.
 
 La API tiene cuotas y puede generar cargos según el modelo y la modalidad de uso. El administrador debe revisar las [tarifas](https://ai.google.dev/gemini-api/docs/pricing) y los [límites](https://ai.google.dev/gemini-api/docs/rate-limits) del proyecto.
 
-El modelo inicial es `gemini-4-hydrogen`. Se puede cambiar mediante `SI_MODEL` a otro modelo de Gemini compatible con `generateContent`, texto, imágenes, PDF y salidas estructuradas JSON. Usa el identificador del modelo sin el prefijo `models/`.
+El modelo inicial es `gemini-4-hydrogen`. Se puede cambiar mediante `SI_MODEL` a otro modelo de Gemini compatible con `generateContent`, texto, imágenes, PDF y modo JSON. Usa el identificador del modelo sin el prefijo `models/`.
+
+La solicitud utiliza `responseMimeType: application/json`. El contrato de cada operación se incluye en las instrucciones, sin enviar `responseJsonSchema` ni `responseSchema` a Gemini. Así se evita el rechazo del esquema por restricciones de compatibilidad o complejidad. Antes de guardar un resultado, el servidor valida estrictamente sus campos, límites, responsables, fuentes, evidencias y permisos. Una respuesta inválida no aplica cambios.
 
 ## 2. Obtener la clave de servidor de Supabase
 

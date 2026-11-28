@@ -28,8 +28,9 @@ export async function requestSI(options: {
   apiKey: string; model: string; kind: SIKind; context: unknown; manifest: SIManifest;
   attachments?: SIContent[]; inspectedEvidence?: string[]; fetcher?: typeof fetch;
 }) {
-  // Only constrain fields used by this operation. Nested unused arrays multiply
-  // Gemini's structured-output grammar and may cause INVALID_ARGUMENT.
+  // Describe the contract in the prompt and use JSON mode. Sending the full
+  // Zod schema as a decoding constraint can exceed Gemini's schema limits.
+  // validateSIResult remains the authority before any result can be saved.
   const outputSchema = siOutputSchema.extend({
     tasks: options.kind === "plan" ? siOutputSchema.shape.tasks : z.array(z.string()).max(0),
     proposals: ["assign", "audit"].includes(options.kind) ? siOutputSchema.shape.proposals : z.array(z.string()).max(0),
@@ -43,11 +44,11 @@ export async function requestSI(options: {
     response = await (options.fetcher ?? fetch)(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(options.model)}:generateContent`, {
       method: "POST", headers: { "x-goog-api-key": options.apiKey, "Content-Type": "application/json" },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: instructions }] },
+        systemInstruction: { parts: [{ text: `${instructions}\nContrato JSON de la respuesta (incluye todas las propiedades requeridas y respeta los límites; no devuelvas el esquema):\n${JSON.stringify(schema)}` }] },
         contents: [{ role: "user", parts }],
         generationConfig: {
           maxOutputTokens: options.kind === "plan" ? 8000 : options.kind === "summary" || options.kind === "unblock" ? 2500 : 4500,
-          responseMimeType: "application/json", responseJsonSchema: schema,
+          responseMimeType: "application/json",
         },
       }),
       signal: AbortSignal.timeout(60000),
