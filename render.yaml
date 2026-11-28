@@ -3,8 +3,8 @@ services:
     name: fellowship-si
     runtime: node
     plan: free
-    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm build
-    startCommand: pnpm start --hostname 0.0.0.0
+    buildCommand: corepack pnpm install --frozen-lockfile --prod=false && corepack pnpm build
+    startCommand: node node_modules/next/dist/bin/next start --hostname 0.0.0.0
     healthCheckPath: /
     envVars:
       - key: NEXT_PUBLIC_SUPABASE_URL
@@ -13,3 +13,5 @@ services:
         sync: false
       - key: NEXT_TELEMETRY_DISABLED
         value: "1"
+      - key: COREPACK_ENABLE_DOWNLOAD_PROMPT
+        value: "0"

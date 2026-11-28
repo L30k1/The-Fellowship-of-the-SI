@@ -18,11 +18,13 @@ En https://dashboard.render.com selecciona **New → Web Service**, conecta GitH
 | Language / Runtime | `Node` |
 | Branch | `main` |
 | Root Directory | Vacío: el proyecto está en la raíz |
-| Build Command | `corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm build` |
-| Start Command | `pnpm start --hostname 0.0.0.0` |
+| Build Command | `corepack pnpm install --frozen-lockfile --prod=false && corepack pnpm build` |
+| Start Command | `node node_modules/next/dist/bin/next start --hostname 0.0.0.0` |
 | Instance Type | `Free`, si está disponible para tu cuenta, para la prueba inicial |
 
 El archivo `.node-version` fija Node.js 24.22.1. El campo `packageManager` fija pnpm 11.25.0. Next.js usa el puerto de la variable `PORT` que proporciona Render; el comando de inicio acepta conexiones en `0.0.0.0`.
+
+Se invoca pnpm directamente con Corepack, sin ejecutar `corepack enable`: Render mantiene `/usr/bin` en modo de solo lectura y esa activación intenta modificarlo. El comando de inicio usa Node.js directamente. Si configuras el servicio manualmente, puedes añadir `COREPACK_ENABLE_DOWNLOAD_PROMPT=0` para evitar solicitudes interactivas durante la descarga del gestor.
 
 Antes del primer despliegue, añade en **Environment** los valores reales de tu `.env.local`:
 
@@ -32,6 +34,8 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=TU_CLAVE_PUBLICA
 ```
 
 Después pulsa **Deploy Web Service** y espera a que el estado sea **Live**. Abre la dirección HTTPS que entregue Render. Si modificas estas variables después, ejecuta un nuevo despliegue con compilación: Next.js incorpora las variables públicas durante la compilación.
+
+Si el servicio ya falló con `EROFS` al ejecutar `corepack enable`, actualiza **Settings → Build & Deploy → Build Command** y **Start Command** con los valores anteriores, guarda los cambios y usa **Manual Deploy → Deploy latest commit**. Sube también el `render.yaml` corregido para conservar la configuración en GitHub.
 
 ## Alternativa con Blueprint
 
