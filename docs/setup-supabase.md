@@ -2,7 +2,7 @@
 
 1. Entra en https://supabase.com/dashboard y crea tu cuenta o inicia sesión.
 2. Crea un proyecto nuevo para desarrollo, por ejemplo `fellowship-dev`. Elige una región cercana a tus usuarios y guarda la contraseña de la base de datos en tu gestor de contraseñas. La aplicación no necesita esa contraseña.
-3. Cuando el proyecto esté disponible, abre **SQL Editor** y aplica las tres migraciones de `supabase/migrations` en consultas separadas y en orden numérico: `202611280001_foundation.sql`, `202611280002_project_team.sql` y `202611280003_execution.sql`. Ejecuta cada una una sola vez. Si ya aplicaste las dos primeras, ejecuta únicamente la tercera. Crean la estructura, los permisos, el equipo y el flujo de trabajo.
+3. Cuando el proyecto esté disponible, abre **SQL Editor** y aplica las cuatro migraciones de `supabase/migrations` en consultas separadas y en orden numérico: `202611280001_foundation.sql`, `202611280002_project_team.sql`, `202611280003_execution.sql` y `202611280004_si.sql`. Ejecuta cada una una sola vez. Si ya aplicaste las tres primeras, ejecuta únicamente la cuarta. Crean la estructura, los permisos, el equipo, el flujo de trabajo y las solicitudes de SI.
 4. En **Authentication → URL Configuration**, configura **Site URL** como `http://localhost:3000` para el desarrollo local.
 5. Abre **Connect** y localiza **Project URL** y **Publishable key**. No uses una clave secreta ni una clave `service_role`.
 6. En la terminal de este repositorio ejecuta `Copy-Item .env.example .env.local` y edita `.env.local` con los valores reales:

@@ -6,7 +6,7 @@ La aplicación necesita un **Web Service** de Node.js. Sus acciones de servidor,
 
 Sube a la rama `main` de `L30k1/The-Fellowship-of-the-SI` todos los cambios de esta aplicación, incluidas las nuevas carpetas, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.node-version` y `render.yaml`. Hay cambios locales que deben estar en GitHub antes de crear el servicio. `.env.local` permanece excluido por `.gitignore`; sus valores se configuran desde Render.
 
-Las tres migraciones deben estar aplicadas en el proyecto existente de Supabase. Render no ejecuta migraciones automáticamente ni necesita crear otra base de datos.
+Las cuatro migraciones deben estar aplicadas en el proyecto existente de Supabase. Render no ejecuta migraciones automáticamente ni necesita crear otra base de datos.
 
 ## Crear el servicio manualmente
 
@@ -49,6 +49,6 @@ Comprueba registro y confirmación de correo desde la dirección publicada, inic
 
 ## Estado del producto
 
-El despliegue publica las funciones actuales. La SI todavía no está conectada y las entregas permanecen pendientes de su revisión. La autenticación sigue usando Supabase Auth.
+El despliegue publica las funciones actuales. Para activar la SI agrega manualmente `SI_API_KEY`, `SUPABASE_SECRET_KEY` y `SI_MODEL` según [la guía de SI](si-setup.md). Los integrantes usan la conexión del servidor desde la URL publicada; la computadora local puede estar apagada. La autenticación sigue usando Supabase Auth.
 
 Referencias oficiales: [Next.js en Render](https://render.com/docs/deploy-nextjs-app), [servicios web y puerto](https://render.com/docs/web-services), [versiones de Node.js](https://render.com/docs/node-version), [variables de entorno](https://render.com/docs/configure-environment-variables), [URLs de Supabase Auth](https://supabase.com/docs/guides/auth/redirect-urls).

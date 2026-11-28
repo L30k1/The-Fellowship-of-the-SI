@@ -6,6 +6,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/session";
 import { taskSchema, progressSchema, evidenceSchema, reviewSchema, uploadTypes, maxUploadSize, taskError, type TaskFormState } from "@/modules/tasks/schemas";
+import { isSIConfigured } from "@/modules/si/config";
+import { enqueueSI } from "@/modules/si/schedule";
 
 export async function saveTask(projectId: string, taskId: string | null, _previous: TaskFormState, form: FormData): Promise<TaskFormState> {
   if (!z.uuid().safeParse(projectId).success || (taskId && !z.uuid().safeParse(taskId).success)) return { error: "El proyecto o la tarea no son válidos." };
@@ -61,6 +63,10 @@ export async function saveTask(projectId: string, taskId: string | null, _previo
     if (uploadedPath) await client.storage.from("fellowship-evidence").remove([uploadedPath]);
     return { error: taskError(error.message, error.code) };
   }
+  if (taskId && isSIConfigured()) {
+    if (operation === "submit") await enqueueSI(client, projectId, taskId, "review").catch(() => null);
+    if (operation === "progress" && changes.status === "blocked") await enqueueSI(client, projectId, taskId, "unblock").catch(() => null);
+  }
   revalidatePath(`/proyectos/${projectId}`);
   if (taskId) revalidatePath(`/proyectos/${projectId}/tareas/${taskId}`);
   if (operation === "create" && typeof data === "string") redirect(`/proyectos/${projectId}/tareas/${data}`);
@@ -79,6 +85,7 @@ export async function sendMessage(projectId: string, taskId: string | null, _pre
   if (!body.success) return { error: "Escribe un mensaje de hasta 4000 caracteres." };
   const { error } = await client.rpc("send_project_message", { target_project: projectId, target_task: taskId, message_body: body.data });
   if (error) return { error: taskError(error.message, error.code) };
+  if (isSIConfigured()) await enqueueSI(client, projectId, null, "audit").catch(() => null);
   revalidatePath(`/proyectos/${projectId}`);
   if (taskId) revalidatePath(`/proyectos/${projectId}/tareas/${taskId}`);
   return { message: "Mensaje enviado." };

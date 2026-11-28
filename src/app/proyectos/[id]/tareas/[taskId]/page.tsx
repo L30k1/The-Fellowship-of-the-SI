@@ -9,6 +9,7 @@ import { TaskForm } from "../forms";
 import { TaskFields } from "../fields";
 import { Conversation, History, formatDate } from "../panels";
 import { LiveProject } from "../../live";
+import { SIPanel } from "../../si/panel";
 
 export default async function TaskPage({ params }: { params: Promise<{ id: string; taskId: string }> }) {
   const { id, taskId } = await params;
@@ -32,7 +33,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
     <div className="project-heading"><div><p className="eyebrow">ACTIVIDAD DEL EQUIPO</p><h1>{task.title}</h1><span className="badge">{statusLabels[task.status]}</span> <span className="review-tag">{reviewLabels[task.review_state]}</span></div><LiveProject projectId={id} /></div>
     <div className="task-metrics"><div><span>Responsable</span><strong>{members.find(member => member.user_id === task.assignee_id)?.name ?? "Perfil pendiente"}</strong></div><div><span>Fecha de entrega</span><strong>{formatDate(task.due_date)}</strong></div><div><span>Tiempo estimado</span><strong>{task.estimated_hours} horas</strong></div><div><span>Avance reportado</span><strong>{task.progress}%</strong></div></div>
     {task.status === "blocked" && <div className="notice blocked"><strong>Bloqueo reportado</strong><p className="preserve">{task.block_reason}</p><p>Usa la conversación de la actividad para coordinar la solución con el equipo.</p></div>}
-    {task.review_state === "si_pending" && <div className="notice"><strong>Entrega guardada · Revisión de la SI pendiente</strong><p>La conexión de la SI se habilitará en la siguiente fase. Mientras tanto, la entrega conserva sus evidencias y permanece pendiente de revisión.</p></div>}
+    {task.review_state === "si_pending" && <div className="notice"><strong>Entrega guardada · Revisión de la SI pendiente</strong><p>Consulta la solicitud en el espacio de la SI. Si todavía no se ha iniciado, puedes pedir la revisión desde ahí.</p></div>}
     <div className="task-layout"><div className="task-main">
       <article className="panel"><h2>Lo que vamos a entregar</h2><p className="preserve">{task.description || "Sin descripción adicional."}</p><h3>Criterios de aceptación</h3><p className="preserve">{task.acceptance_criteria}</p><h3>Evidencias requeridas</h3><p className="preserve">{task.evidence_requirements}</p></article>
       <section className="panel"><h2>Evidencias de la entrega</h2><ul className="evidence-list">{evidence.length === 0 && <li className="muted">Todavía no se han adjuntado evidencias.</li>}{evidence.map(item => <li key={item.id}><strong>{item.label}</strong><p className="muted">{formatDate(item.created_at, true)}</p>{item.url ? <a className="text-link wrap" href={item.url} target="_blank" rel="noopener noreferrer">Abrir enlace de evidencia</a> : <a className="text-link" href={`/api/evidencias/${item.id}`}>Descargar {item.file_name ?? "archivo"}</a>}</li>)}</ul>
@@ -46,6 +47,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
       <section className="panel"><h2>Revisiones de la entrega</h2><p className="muted">Las revisiones quedan vinculadas a la versión enviada. Una nueva entrega requiere una nueva revisión.</p><ol className="history-list">{reviews.length === 0 && <li className="muted">Sin revisiones registradas.</li>}{reviews.map(review => <li key={review.id}><strong>{stages[review.stage]} · {review.approved ? "Aprobada" : "Cambios solicitados"}</strong><p className="muted">Versión {review.task_revision} · {formatDate(review.created_at, true)}</p><p className="preserve">{review.notes || "Sin observaciones adicionales."}</p></li>)}</ol></section>
       <Conversation projectId={id} taskId={taskId} members={members} />
     </div><aside className="task-side">
+      <SIPanel projectId={id} taskId={taskId} role={membership.role} viewerId={user.id} taskState={task} isTaskOwner={task.assignee_id === user.id} />
       {canWork && <section className="panel"><h2>Reportar avance</h2><TaskForm projectId={id} taskId={taskId} buttonLabel="Guardar avance"><input type="hidden" name="operation" value="progress" />{revision}
         <label>Estado<select name="status" defaultValue={task.status}><option value="pending">Pendientes</option><option value="in_progress">En desarrollo</option><option value="blocked">Atorados</option></select></label>
         <label>Porcentaje de avance<input name="progress" type="number" min={0} max={99} required defaultValue={Math.min(task.progress, 99)} /></label>

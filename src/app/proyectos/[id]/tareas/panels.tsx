@@ -38,8 +38,8 @@ export async function ExecutionPanel({ projectId, role }: { projectId: string; r
 export async function Conversation({ projectId, taskId, members }: { projectId: string; taskId: string | null; members: TeamMember[] }) {
   const messages = await getConversation(projectId, taskId);
   return <section className="panel"><h2>{taskId ? "Conversación de la actividad" : "Conversación del proyecto"}</h2>
-    <p className="muted">Los mensajes quedan guardados. El análisis de acuerdos por la SI se conectará en la siguiente fase.</p>
-    <ol className="message-list">{messages.length === 0 && <li className="muted">Comparte el primer avance con tu equipo.</li>}{messages.map(message => <li key={message.id}>
+    <p className="muted">Los mensajes quedan guardados y, con la SI configurada, generan un análisis de acuerdos. Los cambios al plan siempre requieren aprobación del líder.</p>
+    <ol className="message-list">{messages.length === 0 && <li className="muted">Comparte el primer avance con tu equipo.</li>}{messages.map(message => <li id={`message-${message.id}`} key={message.id}>
       <div className="section-heading"><strong>{members.find(member => member.user_id === message.author_id)?.name ?? "Integrante"}</strong><time className="muted" dateTime={message.created_at}>{formatDate(message.created_at, true)}</time></div><p className="preserve">{message.body}</p>
     </li>)}</ol><MessageForm projectId={projectId} taskId={taskId} />
   </section>;
@@ -50,6 +50,7 @@ const eventLabels: Record<string, string> = {
   "member.role_changed": "Rol actualizado", "project.approval_changed": "Aprobación final actualizada", "task.created": "Actividad creada", "task.updated": "Definición de actividad actualizada",
   "task.progress_updated": "Avance actualizado", "task.blocked": "Bloqueo reportado", "task.evidence_added": "Evidencia adjuntada", "task.submitted": "Entrega enviada a revisión",
   "task.review_approved": "Revisión aprobada", "task.changes_requested": "Cambios solicitados", "task.reopened": "Actividad reabierta", "task.si_approved": "Revisión de la SI aprobada", "task.si_rejected": "Observaciones de la SI registradas", "message.sent": "Mensaje registrado",
+  "si.requested": "Análisis de la SI solicitado", "si.completed": "Resultado de la SI disponible", "si.failed": "Análisis de la SI pendiente de atención", "si.proposal_applied": "Propuesta de la SI aprobada por el líder",
 };
 
 export async function History({ projectId, taskId, members }: { projectId: string; taskId?: string; members: TeamMember[] }) {

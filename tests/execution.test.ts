@@ -34,7 +34,7 @@ test("flujo de ejecución y entregables con permisos reales de PostgreSQL", asyn
     grant usage on schema storage to authenticated;
     grant select,insert,delete on storage.objects to authenticated;
   `);
-  for (const migration of ["202611280001_foundation.sql", "202611280002_project_team.sql", "202611280003_execution.sql"]) {
+  for (const migration of ["202611280001_foundation.sql", "202611280002_project_team.sql", "202611280003_execution.sql", "202611280004_si.sql"]) {
     await db.exec(await readFile(new URL(`../supabase/migrations/${migration}`, import.meta.url), "utf8"));
   }
   for (const [name, id] of Object.entries(users)) await db.query("insert into auth.users values($1,$2,now())", [id, `${name}@example.test`]);
@@ -184,5 +184,119 @@ test("flujo de ejecución y entregables con permisos reales de PostgreSQL", asyn
     await actor("outsider");
     await assert.rejects(db.query("select public.send_project_message($1,null,'Mensaje ajeno')", [projectId]), /PROJECT_ACCESS_REQUIRED/);
     assert.equal((await db.query("select id from public.project_messages where project_id=$1", [projectId])).rows.length, 0);
+  });
+
+  async function requestRun(projectId: string, kind: string, taskId: string | null = null) {
+    return (await db.query<{ id: string }>("select public.request_si_run($1,$2,$3) as id", [projectId, taskId, kind])).rows[0].id;
+  }
+  async function claimRun(runId: string) {
+    await db.exec("reset role; set role service_role");
+    return (await db.query<{ job: { id: string; lease_token: string; attempts: number } | null }>("select public.claim_si_run($1) as job", [runId])).rows[0].job;
+  }
+  async function finishRun(runId: string, lease: string, result: unknown, manifest: unknown = {}) {
+    await db.exec("reset role; set role service_role");
+    await db.query("select public.finish_si_run($1,$2,$3::jsonb,$4::jsonb,null,'test-model',10)", [runId, lease, JSON.stringify(result), JSON.stringify(manifest)]);
+  }
+  async function siFixture() {
+    await db.exec("reset role; update public.si_runs set created_at = now()-interval '2 minutes'");
+    return fixture();
+  }
+  await t.test("las solicitudes de SI respetan roles y sus resultados no pueden falsificarse", async () => {
+    const projectId = await siFixture(); await actor("member");
+    await assert.rejects(requestRun(projectId, "plan"), /LEADER_REQUIRED/);
+    await assert.rejects(requestRun(projectId, "assign"), /LEADER_REQUIRED/);
+    const runId = await requestRun(projectId, "summary");
+    assert.equal(await requestRun(projectId, "summary"), runId);
+    await assert.rejects(db.query("select public.claim_si_run($1)", [runId]), /permission denied/);
+    await assert.rejects(db.query("select lease_token from public.si_runs"), /permission denied/);
+    await assert.rejects(db.query("update public.si_runs set result='{}' where id=$1", [runId]), /permission denied/);
+    await actor("outsider");
+    assert.equal((await db.query("select id from public.si_runs where id=$1", [runId])).rows.length, 0);
+    await assert.rejects(requestRun(projectId, "summary"), /PROJECT_ACCESS_REQUIRED/);
+  });
+  await t.test("un trabajo de SI solo se procesa una vez por reserva y requiere la reserva correcta", async () => {
+    const projectId = await siFixture(); const runId = await requestRun(projectId, "summary");
+    const claimed = (await claimRun(runId))!;
+    assert.equal(await claimRun(runId), null);
+    await assert.rejects(finishRun(runId, users.outsider, { summary: "Resultado no autorizado" }), /SI_LEASE_EXPIRED/);
+    await finishRun(runId, claimed.lease_token, { summary: "Resumen guardado del proyecto" });
+    assert.equal(await claimRun(runId), null);
+    await actor("leader");
+    assert.equal((await db.query<{ status: string }>("select status from public.si_runs where id=$1", [runId])).rows[0].status, "completed");
+  });
+  await t.test("el líder revisa y ajusta planes; la aplicación es atómica y no se repite", async () => {
+    const projectId = await siFixture(); const runId = await requestRun(projectId, "plan");
+    const claimed = (await claimRun(runId))!;
+    await finishRun(runId, claimed.lease_token, { tasks: [definition] });
+    await actor("member");
+    await assert.rejects(db.query("select public.apply_si_run($1,null)", [runId]), /LEADER_REQUIRED/);
+    await actor("leader");
+    await assert.rejects(db.query("select public.apply_si_run($1,$2::jsonb)", [runId, JSON.stringify([definition, { ...definition, assignee_id: users.outsider }])]), /ASSIGNEE_REQUIRED/);
+    assert.equal((await db.query("select id from public.tasks where project_id=$1", [projectId])).rows.length, 0);
+    await db.query("select public.apply_si_run($1,$2::jsonb)", [runId, JSON.stringify([{ ...definition, title: "Plan ajustado por el líder" }])]);
+    assert.equal((await db.query<{ title: string }>("select title from public.tasks where project_id=$1", [projectId])).rows[0].title, "Plan ajustado por el líder");
+    await assert.rejects(db.query("select public.apply_si_run($1,null)", [runId]), /SI_PROPOSAL_UNAVAILABLE/);
+  });
+  await t.test("las propuestas del chat exigen fuentes y rechazan versiones obsoletas", async () => {
+    const projectId = await siFixture(); const taskId = await createTask(projectId);
+    const message = (await db.query<{ id: string }>("select public.send_project_message($1,null,'Acordamos entregar el día quince de enero.') as id", [projectId])).rows[0].id;
+    const runId = await requestRun(projectId, "audit"); const revision = (await row(taskId)).revision;
+    const claimed = (await claimRun(runId))!;
+    await finishRun(runId, claimed.lease_token, { proposals: [{ task_id: taskId, changes: { due_date: "2027-01-15" }, source_message_ids: [message] }] }, { task_revisions: { [taskId]: revision }, message_ids: [message] });
+    await actor("leader");
+    await mutate(projectId, taskId, "edit", { ...definition, title: "Cambio posterior al análisis" });
+    await assert.rejects(db.query("select public.apply_si_run($1,null)", [runId]), /TASK_CHANGED/);
+    const fresh = await requestRun(projectId, "audit"); const newRevision = (await row(taskId)).revision;
+    const freshClaim = (await claimRun(fresh))!;
+    await finishRun(fresh, freshClaim.lease_token, { proposals: [{ task_id: taskId, changes: { due_date: "2027-01-15" }, source_message_ids: [users.outsider] }] }, { task_revisions: { [taskId]: newRevision }, message_ids: [message] });
+    await actor("leader");
+    await assert.rejects(db.query("select public.apply_si_run($1,null)", [fresh]), /INVALID_SI_SOURCE/);
+  });
+  await t.test("la revisión real de SI habilita al líder y una revisión obsoleta no altera la tarea", async () => {
+    const projectId = await siFixture(); const taskId = await createTask(projectId); await submit(projectId, taskId);
+    const runId = await requestRun(projectId, "review", taskId);
+    const claimed = (await claimRun(runId))!;
+    await finishRun(runId, claimed.lease_token, { review: { approved: true, notes: "Requisitos verificados con las evidencias adjuntas." } });
+    await actor("leader");
+    assert.equal((await row(taskId)).review_state, "leader_pending");
+    await mutate(projectId, taskId, "review", { approved: true, notes: "Aprobación final del líder." });
+    assert.equal((await row(taskId)).status, "done");
+    const second = await createTask(projectId); await submit(projectId, second);
+    const staleRun = await requestRun(projectId, "review", second); const staleClaim = (await claimRun(staleRun))!;
+    await actor("leader"); await mutate(projectId, second, "reopen", { reason: "Cambió el alcance de la entrega mientras se revisaba." });
+    await finishRun(staleRun, staleClaim.lease_token, { review: { approved: true, notes: "Resultado de una versión que ya cambió." } });
+    await actor("leader");
+    assert.equal((await row(second)).review_state, "working");
+    assert.equal((await db.query<{ status: string }>("select status from public.si_runs where id=$1", [staleRun])).rows[0].status, "failed");
+  });
+  await t.test("las reservas vencidas se recuperan con un máximo de tres intentos", async () => {
+    const projectId = await siFixture(); const runId = await requestRun(projectId, "summary");
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      assert.equal((await claimRun(runId))?.attempts, attempt);
+      await db.exec("reset role");
+      await db.query("update public.si_runs set lease_until=now()-interval '1 second' where id=$1", [runId]);
+    }
+    assert.equal(await claimRun(runId), null);
+    await actor("leader");
+    assert.equal((await db.query<{ status: string }>("select status from public.si_runs where id=$1", [runId])).rows[0].status, "failed");
+  });
+  await t.test("los cambios con fuentes válidas se aplican solo tras aprobación del líder", async () => {
+    const projectId = await siFixture(); const taskId = await createTask(projectId);
+    const message = (await db.query<{ id: string }>("select public.send_project_message($1,null,'Se aprueba cambiar la entrega al veinte de enero.') as id", [projectId])).rows[0].id;
+    const runId = await requestRun(projectId, "audit"); const revision = (await row(taskId)).revision;
+    const claimed = (await claimRun(runId))!;
+    await finishRun(runId, claimed.lease_token, { proposals: [{ task_id: taskId, changes: { due_date: "2027-01-20" }, source_message_ids: [message] }] }, { task_revisions: { [taskId]: revision }, message_ids: [message] });
+    await actor("member");
+    assert.equal((await db.query<{ due_date: string }>("select due_date::text from public.tasks where id=$1", [taskId])).rows[0].due_date, "2027-01-10");
+    await assert.rejects(db.query("select public.apply_si_run($1,null)", [runId]), /LEADER_REQUIRED/);
+    await actor("leader"); await db.query("select public.apply_si_run($1,null)", [runId]);
+    assert.equal((await db.query<{ due_date: string }>("select due_date::text from public.tasks where id=$1", [taskId])).rows[0].due_date, "2027-01-20");
+  });
+  await t.test("el límite diario se aplica incluso antes de llamar al proveedor", async () => {
+    const projectId = await siFixture();
+    await db.exec("reset role");
+    await db.query("insert into public.si_runs(project_id,requested_by,kind,status) select $1,$2,'summary','completed' from generate_series(1,50)", [projectId, users.leader]);
+    await actor("leader");
+    await assert.rejects(requestRun(projectId, "summary"), /SI_DAILY_LIMIT/);
   });
 });

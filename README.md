@@ -17,7 +17,7 @@ Copy-Item .env.example .env.local
 
 Configura `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` en `.env.local` desde la configuración de Supabase. Nunca coloques una clave secreta o de servicio en variables `NEXT_PUBLIC_*`. No subas `.env.local` al repositorio.
 
-En un proyecto nuevo de Supabase aplica las tres migraciones de `supabase/migrations` en orden numérico desde SQL Editor. Si ya aplicaste las dos primeras, ejecuta únicamente `202611280003_execution.sql`; conserva los datos existentes. Con la CLI también puedes usar `supabase db push` después de vincular el proyecto. Cada migración se aplica una sola vez.
+En un proyecto nuevo de Supabase aplica las cuatro migraciones de `supabase/migrations` en orden numérico desde SQL Editor. Si ya aplicaste las tres primeras, ejecuta únicamente `202611280004_si.sql`; conserva los datos existentes. Con la CLI también puedes usar `supabase db push` después de vincular el proyecto. Cada migración se aplica una sola vez.
 
 En Supabase Auth configura Site URL como `http://localhost:3000`. Si habilitas confirmación por correo, conserva la plantilla estándar: el usuario confirma desde el correo y después inicia sesión con contraseña.
 
@@ -47,9 +47,9 @@ Implementado: registro, acceso, cierre y renovación de sesión, perfil editable
 
 El líder crea, asigna y edita tareas con plazos, estimación de horas, criterios de aceptación y evidencias requeridas. El responsable o el líder reporta avances y bloqueos, adjunta enlaces o archivos y envía la entrega. Hay conversación general y por tarea, historial de eventos y actualización por Realtime. Los archivos JPG, PNG, WebP, PDF y TXT se guardan en un bucket privado, con un máximo de 10 MB por archivo.
 
-Las entregas pasan por revisión de la SI, del líder y, cuando corresponde, del supervisor. La conexión de la SI todavía está pendiente: enviar una entrega la deja en `si_pending`. No se simulan aprobaciones ni se permite cerrar una tarea saltándose esa revisión.
+Las entregas pasan por revisión de la SI, del líder y, cuando corresponde, del supervisor. La integración de SI se ejecuta en Render con solicitudes persistentes: planificación ajustable antes de aprobar, sugerencias de asignación, resúmenes, análisis de acuerdos, propuestas con mensajes de origen, recomendaciones de desbloqueo y revisión de archivos privados. Requiere configurar `SI_API_KEY`, `SI_MODEL` y `SUPABASE_SECRET_KEY` únicamente en el servidor. Sigue [la guía de activación de SI](docs/si-setup.md). Sin credenciales, las entregas permanecen pendientes y no se simulan aprobaciones.
 
-Pendiente: conexión del proveedor de la SI, planificación asistida, propuestas de cambios desde conversaciones, resúmenes y recomendaciones de desbloqueo; solicitudes de permisos; transferencia de liderazgo, salida de integrantes, edición general del proyecto y notificaciones. No hay despliegue configurado. La autenticación continúa con Supabase Auth.
+Pendiente: probar la primera llamada real con las credenciales del proyecto, solicitudes de permisos, transferencia de liderazgo, salida de integrantes, edición general del proyecto, paginación de conversaciones y notificaciones. La autenticación continúa con Supabase Auth.
 
 Consulta `docs/architecture.md` para estructura y comprobaciones de permisos.
 

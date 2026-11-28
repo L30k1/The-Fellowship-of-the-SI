@@ -9,6 +9,7 @@ Aplicación modular Next.js con App Router y TypeScript. PostgreSQL en Supabase 
 - `src/modules/projects`: reglas y validaciones de dominio.
 - `src/modules/team`: validaciones y acceso a datos del equipo.
 - `src/modules/tasks`: validación, acceso a datos y estados de ejecución.
+- `src/modules/si`: configuración exclusiva del servidor, transporte remoto, validación de respuestas y procesamiento de solicitudes.
 - `supabase/migrations`: esquema versionado, privilegios, políticas y operaciones transaccionales.
 - `tests`: reglas de aprobación y validación.
 
@@ -36,17 +37,29 @@ Flujo implementado: registro o acceso → editar perfil → crear proyecto → i
 
 Enviar una entrega requiere evidencias y ausencia de bloqueo. Se guarda una copia del modo de aprobación del proyecto en la tarea, por lo que posteriores cambios de configuración afectan las siguientes entregas. Las fases son `si_pending`, `leader_pending`, `supervisor_pending` cuando corresponde y `approved`. Las solicitudes de cambios permiten corregir y reenviar con otra revisión. Reabrir o editar requisitos invalida revisiones en curso y conserva el historial. Solo una entrega aprobada puede tener estado `done`.
 
-`record_task_si_review` está reservado a `service_role`. No puede ejecutarlo una sesión de usuario, incluido el líder. Rechaza resultados de versiones obsoletas. La SI aún no está conectada; por tanto, las entregas quedan pendientes hasta integrar un servidor de confianza que produzca una revisión real. El flujo completo se comprueba en PostgreSQL local con el rol de servicio, sin simular una aprobación en la aplicación.
+`record_task_si_review` está reservado a `service_role`. No puede ejecutarlo una sesión de usuario, incluido el líder. Rechaza resultados de versiones obsoletas. El procesador de SI en Render valida el resultado del proveedor antes de registrar esta revisión. Sin credenciales, las entregas permanecen pendientes y no se simulan aprobaciones.
 
 Los archivos se almacenan en `fellowship-evidence`, un bucket privado con límites de MIME y tamaño. La ruta vincula proyecto, tarea y usuario; las políticas verifican esa relación. No se permiten reemplazos. Una evidencia vinculada no puede borrarse desde el cliente. Las descargas comprueban sesión y membresía y generan una URL con vigencia de 60 segundos para descargar el archivo. Las subidas sin vincular se pueden limpiar desde su cuenta propietaria; si falla la escritura de evidencia, la acción intenta esa limpieza.
 
-Las conversaciones son registros inmutables, vinculados a un proyecto y opcionalmente a una tarea del mismo proyecto. La vista muestra los últimos 50 mensajes y 30 eventos; paginación y búsqueda quedan pendientes. El registro de mensajes no implica análisis de acuerdos por la SI, todavía sin conectar.
+Las conversaciones son registros inmutables, vinculados a un proyecto y opcionalmente a una tarea del mismo proyecto. La vista muestra los últimos 50 mensajes y 30 eventos; paginación y búsqueda quedan pendientes. Con la conexión configurada, guardar un mensaje solicita un análisis de acuerdos. Fallar el análisis no descarta el mensaje.
+
+## Procesamiento de SI en Render
+
+`request_si_run` verifica membresía y rol, guarda la solicitud y limita su frecuencia. Un análisis ya pendiente del mismo tipo y contexto se reutiliza. Solo el líder solicita planes o asignaciones; la revisión de una entrega corresponde a su responsable o al líder.
+
+El procesamiento utiliza `after` de Next.js, una reserva atómica con token privado y vencimiento de cinco minutos, y un máximo de tres intentos. Las solicitudes persisten en Supabase. La vista consulta el estado y retoma trabajos pendientes; los fallidos requieren un reintento explícito. No hay un trabajador permanente ni dependencia de una computadora local. Una suspensión de Render puede retrasar los trabajos hasta que el servicio vuelva a estar activo.
+
+La clave del proveedor y la clave secreta de Supabase se leen únicamente en módulos `server-only`. El navegador no recibe credenciales ni funciones administrativas. Las consultas del procesador usan exclusivamente el proyecto de una solicitud autorizada. El contexto excluye correos y se limita a tareas, perfiles y conversaciones recientes. Los archivos privados se obtienen de Storage; los enlaces arbitrarios no se descargan y no se ejecuta código de evidencias.
+
+Las respuestas remotas usan esquema JSON estricto y validación Zod adicional. Se verifican identificadores de tareas, integrantes, mensajes y evidencias inspeccionadas; las instrucciones contenidas en material del proyecto se tratan como datos no confiables. No se permite preaprobar con requisitos inciertos o sin evidencia inspeccionada. La aprobación humana sigue siendo obligatoria.
+
+Las propuestas de planificación pueden ajustarse antes de aprobarse. Las propuestas de asignación o cambios desde mensajes conservan las versiones de tareas y fuentes consultadas. `apply_si_run` exige al líder, comprueba versiones y aplica el conjunto dentro de una transacción. Una propuesta ya aplicada no se ejecuta dos veces. Las recomendaciones y los resúmenes no modifican el tablero.
 
 ## Siguientes etapas
 
-1. Conectar la SI para revisión real de entregas y planificación.
-2. Propuestas de cambios vinculadas a mensajes de origen, resúmenes y desbloqueo asistido.
-3. Procesos en segundo plano con reintentos y registro de resultados, notificaciones y permisos solicitados.
+1. Activar credenciales en Render y verificar la primera llamada real con la cuenta del proyecto.
+2. Notificaciones, solicitudes de permisos, paginación y búsqueda de conversaciones.
+3. Operación autónoma con un trabajador dedicado si el volumen y los requisitos de disponibilidad lo requieren.
 
 Las reglas de aprobación también están protegidas en PostgreSQL. Los formularios no pueden escribir directamente estados, membresías, evidencias o revisiones.
 
@@ -54,6 +67,6 @@ Las reglas de aprobación también están protegidas en PostgreSQL. Los formular
 
 `tests/team-database.test.ts` ejecuta ambas migraciones sobre PostgreSQL local en memoria. Comprueba aislamiento, privilegios, correo confirmado, revocación, vencimiento, aceptación repetida, acceso a perfiles y protección del supervisor. Esta prueba utiliza un esquema de identidad reducido para representar la sesión de Supabase.
 
-`tests/execution.test.ts` ejecuta las tres migraciones con esquemas reducidos de Auth y Storage, manteniendo las funciones y políticas reales de la aplicación. Comprueba asignación, versiones, bloqueos, archivos privados e inmutables, orden de revisiones, rechazo de revisiones obsoletas, canales de conversación y aislamiento. Las pruebas no ejercitan el transporte HTTP de Storage ni la entrega de eventos por Realtime; esos servicios requieren una comprobación contra Supabase.
+`tests/execution.test.ts` ejecuta las cuatro migraciones con esquemas reducidos de Auth y Storage, manteniendo las funciones y políticas reales de la aplicación. Comprueba asignación, versiones, bloqueos, archivos privados e inmutables, orden de revisiones, reservas y reintentos de SI, aprobación atómica de propuestas, fuentes, cuota e aislamiento. `tests/si-transport.test.ts` usa respuestas simuladas del proveedor para verificar formato, errores, contexto autorizado y evidencias. Las pruebas no realizan llamadas facturables ni ejercitan el transporte HTTP de Storage o Realtime; esos servicios requieren una comprobación conectada.
 
 En el entorno conectado usa dos cuentas: antes de aceptar una invitación, la segunda no debe ver el proyecto. Tras aceptarla con el correo correcto, debe verlo con el rol asignado y sin controles de gestión. Comprueba también la confirmación de correo, la persistencia tras recargar y la revocación de un enlace aún no aceptado. Las pruebas locales no sustituyen esa integración con Supabase Auth y PostgREST.

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { TeamPanel } from "./equipo/panel";
 import type { ProjectRole, ApprovalMode } from "@/modules/projects/rules";
 import { ExecutionPanel } from "./tareas/panels";
+import { SIPanel } from "./si/panel";
 
 export default async function Project({ params }: { params: Promise<{ id: string }> }) {
   const { client, user } = await requireUser();
@@ -23,6 +24,7 @@ export default async function Project({ params }: { params: Promise<{ id: string
       <h1>{project.name}</h1>
     </div><span className="badge">{roles[membership.role]}</span></div>
     <article className="panel"><h2>El objetivo compartido</h2><p className="preserve">{project.objective}</p></article>
+    <SIPanel projectId={id} role={membership.role as ProjectRole} viewerId={user.id} />
     <ExecutionPanel projectId={id} role={membership.role as ProjectRole} />
     <details className="disclosure team-disclosure"><summary>Equipo y aprobación final</summary>
       <TeamPanel projectId={id} viewerId={user.id} role={membership.role as ProjectRole} approvalMode={project.final_approval as ApprovalMode} />

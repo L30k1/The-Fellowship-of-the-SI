@@ -62,3 +62,20 @@
 .submit-delivery { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line); }
 @media(max-width:1000px) { .task-layout { grid-template-columns: 1fr; } .field-grid { grid-template-columns: 1fr; } }
 @media(max-width:600px) { .task-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); } .execution-section .board { grid-template-columns: 1fr; } }
+
+/* Espacio de la SI */
+.si-panel { margin-top: 28px; border-color: #a9ccbf; }
+.si-panel h2 { margin: 7px 0 0; }
+.si-actions { display: flex; flex-wrap: wrap; align-items: start; gap: 12px; margin: 22px 0; }
+.si-request { flex: 1 1 210px; }
+.si-request button { width: 100%; }
+.si-request p { font-size: .875rem; }
+.si-result { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 14px; overflow-wrap: anywhere; }
+.si-draft { border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin: 14px 0; }
+.si-draft dl > div { display: grid; grid-template-columns: 110px minmax(0,1fr); gap: 12px; margin: 10px 0; font-size: .9rem; }
+.si-draft dt { font-weight: 700; }
+.si-draft dd { margin: 0; white-space: pre-wrap; }
+.si-sources { margin: 10px 0; }
+.si-sources summary { font-size: .875rem; cursor: pointer; color: var(--teal); }
+.si-panel .field-grid { grid-template-columns: 1fr; }
+.task-side > .si-panel { margin-top: 0; }
