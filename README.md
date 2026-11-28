@@ -60,3 +60,11 @@ El proyecto muestra una guía con el siguiente paso según el estado real: prepa
 ## Publicar en Render
 
 El repositorio incluye `render.yaml` y `.node-version`. Sigue [la guía de despliegue](docs/render-deploy.md) para crear el Web Service, configurar las dos variables de Supabase y actualizar la URL de autenticación. Los cambios deben estar subidos a GitHub antes del despliegue.
+
+## Borrar una cuenta
+
+La opción está en **Mi perfil → Borrar cuenta** y exige escribir `BORRAR MI CUENTA`. Antes de usarla, aplica `supabase/migrations/202611280005_account_deletion.sql` después de las cuatro migraciones anteriores y despliega el código actualizado.
+
+El borrado elimina la cuenta de acceso, sus sesiones y el perfil. También elimina los proyectos donde esa persona sea el único integrante. Los proyectos compartidos y sus aportaciones se conservan; las referencias al perfil se retiran y las actividades quedan sin responsable. Si era líder, el liderazgo pasa a otro integrante, preferentemente uno que no sea supervisor. Los requisitos de aprobación de supervisor se mantienen: el nuevo líder deberá incorporar un supervisor si ya no queda ninguno.
+
+Los archivos compartidos conservan su contenido y su ruta, y su propiedad pasa al integrante que continúa. Los demás archivos de la cuenta se eliminan mediante la API de Storage; esto requiere `SUPABASE_SECRET_KEY` solo en el servidor. Si el borrado de archivos se interrumpe, la cuenta permanece activa y se puede reintentar; algunos archivos individuales pueden haberse retirado ya. No se elimina ninguna cuenta por instalar esta función ni por ejecutar las migraciones.

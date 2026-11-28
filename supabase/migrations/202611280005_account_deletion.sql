@@ -45,7 +45,7 @@ begin
     raise exception 'ACCOUNT_SESSION_REQUIRED' using errcode='42501';
   end if;
   return query select o.bucket_id,o.name from storage.objects o
-    where o.owner_id=actor::text and not exists(
+    where (o.owner_id=actor::text or o.owner=actor) and not exists(
       select 1 from public.project_members mine
       where mine.user_id=actor and o.bucket_id='fellowship-evidence'
         and split_part(o.name,'/',1)=mine.project_id::text
@@ -84,7 +84,7 @@ begin
       end if;
       -- Reassign ownership, keeping the actual shared files and their paths.
       update storage.objects set owner=successor,owner_id=successor::text
-        where bucket_id='fellowship-evidence' and split_part(name,'/',1)=project.id::text and owner_id=actor::text;
+        where bucket_id='fellowship-evidence' and split_part(name,'/',1)=project.id::text and (owner_id=actor::text or owner=actor);
     end if;
   end loop;
   -- A departed assignee invalidates pending reviews; completed history survives.
