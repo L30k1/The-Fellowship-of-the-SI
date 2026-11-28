@@ -28,7 +28,14 @@ export async function requestSI(options: {
   apiKey: string; model: string; kind: SIKind; context: unknown; manifest: SIManifest;
   attachments?: SIContent[]; inspectedEvidence?: string[]; fetcher?: typeof fetch;
 }) {
-  const schema = z.toJSONSchema(siOutputSchema, { target: "draft-7" });
+  // Only constrain fields used by this operation. Nested unused arrays multiply
+  // Gemini's structured-output grammar and may cause INVALID_ARGUMENT.
+  const outputSchema = siOutputSchema.extend({
+    tasks: options.kind === "plan" ? siOutputSchema.shape.tasks : z.array(z.string()).max(0),
+    proposals: ["assign", "audit"].includes(options.kind) ? siOutputSchema.shape.proposals : z.array(z.string()).max(0),
+    review: options.kind === "review" ? siOutputSchema.shape.review : z.null(),
+  });
+  const schema = z.toJSONSchema(outputSchema, { target: "draft-7" });
   delete schema.$schema;
   const parts = [{ text: JSON.stringify({ kind: options.kind, context: options.context }) }, ...(options.attachments ?? []).map(geminiPart)];
   let response: Response;

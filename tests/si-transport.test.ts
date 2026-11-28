@@ -60,6 +60,22 @@ test("Gemini recibe PDF e imágenes inline y no mezcla razonamiento con la respu
   });
 });
 
+test("el esquema de planificación omite estructuras de revisiones y propuestas sin quitar la validación local", async () => {
+  await requestSI({ apiKey: "test", model: "test", kind: "plan", context: {}, manifest,
+    fetcher: (async (_url, init) => {
+      const config = JSON.parse(String(init?.body)).generationConfig;
+      const fields = config.responseJsonSchema.properties;
+      assert.equal(config.maxOutputTokens, 8000);
+      assert.equal(fields.tasks.items.type, "object");
+      assert.equal(fields.proposals.maxItems, 0);
+      assert.equal(fields.review.type, "null");
+      const invalid = empty();
+      invalid.proposals = [{ task_id: taskId, reason: "Cambio no permitido", source_message_ids: [], changes: { title: "Cambio", description: null, acceptance_criteria: null, evidence_requirements: null, assignee_id: null, due_date: null, estimated_hours: null } }];
+      return response(invalid);
+    }) as typeof fetch,
+  }).then(() => assert.fail("El plan no puede contener propuestas"), error => assert.equal(error.message, "SI_INVALID_OUTPUT"));
+});
+
 test("no se preaprueba una entrega sin evidencia inspeccionada o con requisitos inciertos", () => {
   const noProof = review(); noProof.review!.checks[0].evidence_ids = [];
   assert.equal(validateSIResult(noProof, "review", manifest, []).review?.approved, false);

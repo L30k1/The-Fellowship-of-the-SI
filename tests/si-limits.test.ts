@@ -3,6 +3,22 @@ import assert from "node:assert/strict";
 import { providerError, SIRunGate } from "../src/modules/si/provider-errors";
 import { siError } from "../src/modules/si/schemas";
 
+test("los rechazos de Gemini distinguen formato, solicitud, requisitos y fallos del proveedor", () => {
+  for (const [status, body, expected] of [
+    [400, { error: { status: "INVALID_ARGUMENT", message: "responseJsonSchema is too complex: secret-debug" } }, "SI_SCHEMA_ERROR"],
+    [400, { error: { status: "INVALID_ARGUMENT", message: "unsupported parameter secret-debug" } }, "SI_REQUEST_ERROR"],
+    [400, { error: { status: "FAILED_PRECONDITION" } }, "SI_PRECONDITION_ERROR"],
+    [402, {}, "SI_CREDIT_ERROR"],
+    [500, { error: { message: "secret-debug" } }, "SI_PROVIDER_ERROR"],
+  ] as const) {
+    const error = providerError(status, body, null);
+    assert.equal(error.message, expected);
+    assert.equal(error.httpStatus, status);
+    assert.notEqual(siError(error.message), siError("unknown"));
+    assert.equal(siError(error.message).includes("secret-debug"), false);
+  }
+});
+
 test("interpreta claves inválidas y RetryInfo de Gemini sin exponer detalles", () => {
   assert.equal(providerError(400, { error: { details: [{ reason: "API_KEY_INVALID" }] } }, null).message, "SI_AUTH_ERROR");
   const error = providerError(429, { error: { status: "RESOURCE_EXHAUSTED", details: [{ retryDelay: "32.5s" }] } }, null);

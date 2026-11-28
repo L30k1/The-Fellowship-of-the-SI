@@ -1,14 +1,20 @@
 export class SIProviderError extends Error {
-  constructor(code: string, readonly retryAfterSeconds = 0) {
+  constructor(code: string, readonly retryAfterSeconds = 0, readonly httpStatus?: number) {
     super(code);
     this.name = "SIProviderError";
   }
 }
 
 export function providerError(status: number, body: unknown, retryAfter: string | null, now = Date.now()) {
-  const error = (body && typeof body === "object" && "error" in body ? body.error : null) as { code?: unknown; type?: unknown; status?: unknown; details?: { reason?: string; retryDelay?: string }[] } | null;
+  const error = (body && typeof body === "object" && "error" in body ? body.error : null) as { code?: unknown; type?: unknown; status?: unknown; message?: unknown; details?: { reason?: string; retryDelay?: string }[] } | null;
   const details = Array.isArray(error?.details) ? error.details : [];
   if (status === 400 && details.some(detail => ["API_KEY_INVALID", "API_KEY_EXPIRED"].includes(detail?.reason ?? ""))) return new SIProviderError("SI_AUTH_ERROR");
+  if (status === 400 && error?.status === "FAILED_PRECONDITION") return new SIProviderError("SI_PRECONDITION_ERROR", 0, status);
+  if (status === 400) {
+    const schemaError = typeof error?.message === "string" && /schema|responseJsonSchema|response_json_schema|constraint|nesting/i.test(error.message);
+    return new SIProviderError(schemaError ? "SI_SCHEMA_ERROR" : "SI_REQUEST_ERROR", 0, status);
+  }
+  if (status === 402) return new SIProviderError("SI_CREDIT_ERROR", 0, status);
   const code = typeof error?.code === "string" ? error.code : "";
   const quota: Record<string, string> = {
     credit_balance_exhausted: "SI_CREDIT_ERROR",
@@ -29,7 +35,7 @@ export function providerError(status: number, body: unknown, retryAfter: string 
     // Preserve long provider delays without keeping a server request asleep.
     return new SIProviderError(status === 429 ? "SI_RATE_ERROR" : "SI_BUSY_ERROR", Number.isFinite(seconds) ? Math.max(1, Math.ceil(seconds)) : 60);
   }
-  return new SIProviderError("SI_PROVIDER_ERROR");
+  return new SIProviderError("SI_PROVIDER_ERROR", 0, status);
 }
 
 // One coordinator per server process. Database leases still protect individual jobs

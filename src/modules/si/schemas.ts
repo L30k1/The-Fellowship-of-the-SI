@@ -72,6 +72,12 @@ export function siError(message: string, code?: string) {
   const errors: Record<string, string> = {
     SI_NOT_CONFIGURED: "La conexión de la SI está pendiente. El líder debe configurarla en Render.",
     SI_AUTH_ERROR: "La credencial de la SI no fue aceptada. Revisa su configuración en Render.",
+    SI_PRECONDITION_ERROR: "Gemini no puede procesar solicitudes con la configuración actual de la cuenta. El administrador debe revisar los requisitos y la facturación del proyecto de Google.",
+    SI_SCHEMA_ERROR: "Gemini rechazó el formato de respuesta solicitado. Actualiza el despliegue con la corrección del esquema de la SI antes de reintentar.",
+    SI_REQUEST_ERROR: "Gemini rechazó la solicitud (400). Revisa que SI_MODEL admita generateContent y respuestas estructuradas, y que esté desplegada la última versión de la integración.",
+    SI_PROVIDER_ERROR: "El proveedor de la SI devolvió un error inesperado. Reintenta más tarde; si persiste, el administrador debe revisar los registros del servidor.",
+    SI_CONTEXT_ERROR: "No se pudo cargar el contexto del proyecto para la SI. Revisa la conexión y los permisos de Supabase.",
+    SI_SERVER_CONFIG: "No se pudo procesar la solicitud de SI en Supabase. Revisa SUPABASE_SECRET_KEY y las migraciones de la SI.",
     SI_QUOTA_ERROR: "El proveedor no tiene cuota disponible. Revisa el saldo y los límites de la API.",
     SI_CREDIT_ERROR: "La cuenta de la SI no tiene saldo disponible en la API. El administrador debe revisar la facturación del proveedor antes de reintentar.",
     SI_SPEND_ERROR: "La cuenta o el proyecto del proveedor alcanzó su límite de gasto. El administrador debe revisar ese límite antes de reintentar.",

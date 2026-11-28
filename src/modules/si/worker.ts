@@ -111,6 +111,10 @@ async function executeSIRun(runId: string) {
     const generated = await requestSI({ apiKey: config.apiKey, model: config.model, kind: job.kind, context: loaded.context, manifest, attachments: loaded.attachments, inspectedEvidence: loaded.inspected });
     result = generated.result; tokens = generated.tokens;
   } catch (error) {
+    // Log only known codes and numeric status; provider bodies may contain
+    // credentials or private project content.
+    const code = error instanceof Error && /^SI_[A-Z_]+$/.test(error.message) ? error.message : "SI_UNEXPECTED_ERROR";
+    console.error("[SI] analysis_failed", { kind: job.kind, code, httpStatus: error instanceof SIProviderError ? error.httpStatus : undefined });
     if (error instanceof SIProviderError && error.retryAfterSeconds > 0) gate.pause(error.retryAfterSeconds);
     failure = siError(error instanceof Error ? error.message : "");
     if (error instanceof SIProviderError && error.retryAfterSeconds > 0) failure += ` Espera al menos ${error.retryAfterSeconds} segundos antes de reintentar.`;
