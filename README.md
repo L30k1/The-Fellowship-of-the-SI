@@ -19,7 +19,7 @@ Configura `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` en
 
 En un proyecto nuevo de Supabase aplica las cuatro migraciones de `supabase/migrations` en orden numérico desde SQL Editor. Si ya aplicaste las tres primeras, ejecuta únicamente `202611280004_si.sql`; conserva los datos existentes. Con la CLI también puedes usar `supabase db push` después de vincular el proyecto. Cada migración se aplica una sola vez.
 
-En Supabase Auth configura Site URL como `http://localhost:3000`. Si habilitas confirmación por correo, conserva la plantilla estándar: el usuario confirma desde el correo y después inicia sesión con contraseña.
+En Supabase Auth configura Site URL como `http://localhost:3000` para desarrollo o la dirección HTTPS de Render para producción. Configura las redirecciones y la plantilla según [confirmación de correo](docs/email-confirmation.md).
 
 ```powershell
 pnpm dev

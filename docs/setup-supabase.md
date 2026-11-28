@@ -13,7 +13,7 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=TU-CLAVE-PUBLICA
 ```
 
 7. Ejecuta `pnpm install` si aún no se completó la instalación, después `pnpm dev`, y abre http://localhost:3000.
-8. Crea una cuenta desde **Cuenta**. Si la confirmación por correo está activada, abre el correo de Supabase, confirma y vuelve a **Cuenta** para iniciar sesión con tu contraseña.
+8. Crea una cuenta desde **Cuenta**. Configura la plantilla y las redirecciones de [confirmación de correo](email-confirmation.md). Abre el correo más reciente y pulsa el botón para confirmar tu cuenta. Puedes reenviar la confirmación desde Cuenta.
 9. Guarda tu perfil y crea un proyecto. Recarga la página para comprobar la persistencia. Con una segunda cuenta, comprueba que el proyecto de la primera no aparece.
 
 El archivo `.env.local` está excluido de Git. Las dos variables anteriores son públicas por diseño; la protección de los registros depende de las políticas aplicadas en el paso 3. No publiques contraseñas ni claves secretas.

@@ -25,6 +25,7 @@ export default async function Access({ searchParams }: { searchParams: Promise<{
       <label>Contraseña<input name="password" type="password" autoComplete="current-password" required minLength={8} maxLength={128} /></label>
       <button name="intent" value="login" disabled={!configured}>Iniciar sesión</button>
       <button className="secondary" name="intent" value="register" disabled={!configured}>Crear cuenta</button>
+      <button className="secondary" name="intent" value="resend" formNoValidate disabled={!configured}>Reenviar confirmación</button>
       <p className="muted">Usa al menos 8 caracteres. El registro puede requerir confirmación por correo.</p>
     </form>}
   </section>;

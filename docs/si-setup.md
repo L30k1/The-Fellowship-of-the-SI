@@ -59,8 +59,16 @@ Entra a la URL HTTPS de Render e inicia sesión:
 
 ## Errores comunes
 
+Un error 429 puede indicar saturación temporal, saldo agotado o límites de gasto y uso. La aplicación distingue los códigos de saldo, gasto y cuota, incluyendo `error.type=insufficient_quota`; no muestra los detalles originales ni las credenciales. Comprueba [Billing](https://platform.openai.com/settings/organization/billing/overview) y [Limits](https://platform.openai.com/settings/organization/limits) en la organización y el proyecto asociados a la clave de Render. Reintentar no resuelve un saldo agotado ni un límite de gasto.
+
+Dentro de cada proceso del servidor se ejecuta un trabajo a la vez; las consultas repetidas de un mismo trabajo no crean más ejecuciones. Ante 429 o 503 temporal, se respeta `Retry-After` (o 60 segundos si no está disponible) antes de reclamar trabajos nuevos. Los trabajos que esperan siguen en la base de datos y se retoman mediante la consulta autenticada del proyecto. El trabajo que recibió el error necesita **Reintentar solicitud**. La pausa no consume intentos adicionales. Esta coordinación es por proceso: otros servicios que usen la cuenta también consumen los límites del proveedor. Si escalas a varias instancias, añade coordinación compartida para el límite global.
+
+Los presupuestos máximos de respuesta son 8.000 tokens para planes, 2.500 para resúmenes y bloqueos y 4.500 para otros análisis. Reducen la reserva de tokens en solicitudes breves; no amplían los límites de la cuenta. Si el error aparece desde la primera petición, comprueba en Limits que el modelo configurado tenga capacidad suficiente para el contexto y la respuesta.
+
 **Conexión pendiente:** falta alguna variable de servidor. **Cuota no disponible:** revisa Billing y los límites de la API. **Credencial no aceptada:** comprueba la clave y el acceso al modelo. **Aplicar cuarta migración:** falta actualizar Supabase. **La actividad cambió:** genera una propuesta o revisión nueva para la versión actual.
 
 La compilación y las pruebas locales validan permisos, reservas, respuestas estructuradas y aprobaciones. La primera llamada real con tu cuenta, la descarga de archivos desde Storage y la ejecución en Render deben comprobarse después de configurar las credenciales.
 
 Referencias oficiales: [inicio con la API](https://developers.openai.com/api/docs/quickstart), [salidas estructuradas](https://developers.openai.com/api/docs/guides/structured-outputs), [modelo inicial](https://developers.openai.com/api/docs/models/gpt-5.4-mini), [claves de Supabase](https://supabase.com/docs/guides/getting-started/api-keys), [facturación de la API](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform), [condiciones de uso](https://openai.com/policies/terms-of-use/).
+
+Diagnóstico: [errores del proveedor](https://developers.openai.com/api/docs/guides/error-codes), [límites y tiempos de espera](https://developers.openai.com/api/docs/guides/rate-limits).

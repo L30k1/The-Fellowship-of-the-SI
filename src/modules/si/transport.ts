@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { siOutputSchema, validateSIResult, type SIKind, type SIManifest } from "./schemas";
+import { providerError } from "./provider-errors";
 
 export type SIContent = { type: "input_text"; text: string } | { type: "input_image"; image_url: string; detail: "auto" } | { type: "input_file"; filename: string; file_data: string };
 
@@ -26,7 +27,7 @@ export async function requestSI(options: {
     response = await (options.fetcher ?? fetch)("https://api.openai.com/v1/responses", {
       method: "POST", headers: { Authorization: `Bearer ${options.apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: options.model, store: false, max_output_tokens: 8000,
+        model: options.model, store: false, max_output_tokens: options.kind === "plan" ? 8000 : options.kind === "summary" || options.kind === "unblock" ? 2500 : 4500,
         instructions, input: [{ role: "user", content: [{ type: "input_text", text: JSON.stringify({ kind: options.kind, context: options.context }) }, ...(options.attachments ?? [])] }],
         text: { format: { type: "json_schema", name: "fellowship_si_result", strict: true, schema } },
       }),
@@ -35,10 +36,7 @@ export async function requestSI(options: {
   } catch { throw new Error("SI_TIMEOUT"); }
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    if (response.status === 401 || response.status === 403) throw new Error("SI_AUTH_ERROR");
-    if (body?.error?.code === "insufficient_quota") throw new Error("SI_QUOTA_ERROR");
-    if (response.status === 429) throw new Error("SI_RATE_ERROR");
-    throw new Error("SI_PROVIDER_ERROR");
+    throw providerError(response.status, body, response.headers.get("retry-after"));
   }
   const body = await response.json();
   if (body.status !== "completed" || !Array.isArray(body.output)) throw new Error("SI_INVALID_OUTPUT");

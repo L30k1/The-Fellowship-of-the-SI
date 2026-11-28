@@ -43,6 +43,8 @@ El repositorio incluye `render.yaml`. Puedes usar **New → Blueprint**, selecci
 
 ## Actualizar Supabase Auth
 
+Sigue la [guía de confirmación de correo](email-confirmation.md) para configurar las redirecciones y la plantilla. Si usas un dominio propio, configura `APP_URL` con su origen HTTPS. Render proporciona su dirección automáticamente mediante `RENDER_EXTERNAL_URL`.
+
 En **Authentication → URL Configuration** establece **Site URL** como la URL HTTPS real que te dio Render. Si también seguirás usando el proyecto en local, conserva `http://localhost:3000` y `http://127.0.0.1:3000` en las URL de redirección permitidas. Guarda los cambios.
 
 Comprueba registro y confirmación de correo desde la dirección publicada, inicio de sesión, edición del perfil, creación de tareas y descarga de un archivo privado. Las sesiones de localhost y de la dirección publicada son independientes: inicia sesión de nuevo en Render. Los enlaces de invitación creados allí usarán la dirección publicada; genera enlaces nuevos para compartir con el equipo.

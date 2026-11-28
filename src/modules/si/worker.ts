@@ -4,6 +4,10 @@ import { siConfig } from "./config";
 import { siError, siKindSchema, type SIKind, type SIManifest } from "./schemas";
 import { requestSI, type SIContent } from "./transport";
 import { leaderBriefPrefix } from "@/modules/projects/brief";
+import { SIProviderError, SIRunGate } from "./provider-errors";
+
+const serverState = globalThis as typeof globalThis & { fellowshipSIGate?: SIRunGate };
+const gate = serverState.fellowshipSIGate ??= new SIRunGate();
 
 type Job = { id: string; project_id: string; task_id: string | null; task_revision: number | null; kind: SIKind; lease_token: string };
 
@@ -83,6 +87,10 @@ async function loadContext(client: SupabaseClient, job: Job) {
 }
 
 export async function processSIRun(runId: string) {
+  return gate.run(runId, () => executeSIRun(runId));
+}
+
+async function executeSIRun(runId: string) {
   const config = siConfig();
   const client = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, config.databaseKey, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -102,7 +110,11 @@ export async function processSIRun(runId: string) {
     manifest = loaded.manifest;
     const generated = await requestSI({ apiKey: config.apiKey, model: config.model, kind: job.kind, context: loaded.context, manifest, attachments: loaded.attachments, inspectedEvidence: loaded.inspected });
     result = generated.result; tokens = generated.tokens;
-  } catch (error) { failure = siError(error instanceof Error ? error.message : ""); }
+  } catch (error) {
+    if (error instanceof SIProviderError && error.retryAfterSeconds > 0) gate.pause(error.retryAfterSeconds);
+    failure = siError(error instanceof Error ? error.message : "");
+    if (error instanceof SIProviderError && error.retryAfterSeconds > 0) failure += ` Espera al menos ${error.retryAfterSeconds} segundos antes de reintentar.`;
+  }
   const finished = await client.rpc("finish_si_run", {
     target_run: job.id, expected_lease: job.lease_token, run_result: result, manifest,
     failure_message: failure, used_model: config.model, token_count: tokens,
