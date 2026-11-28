@@ -1,6 +1,6 @@
 # Fellowship · SI
 
-Plataforma de proyectos para equipos empresariales y académicos. Primera etapa: autenticación, perfil y creación de proyectos con permisos por membresía.
+Plataforma de proyectos para equipos empresariales y académicos. Incluye perfiles, proyectos, equipos, tablero, evidencias privadas, conversaciones e historial con permisos por membresía.
 
 ## Iniciar en local
 
@@ -17,7 +17,7 @@ Copy-Item .env.example .env.local
 
 Configura `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` en `.env.local` desde la configuración de Supabase. Nunca coloques una clave secreta o de servicio en variables `NEXT_PUBLIC_*`. No subas `.env.local` al repositorio.
 
-Aplica `supabase/migrations/202611280001_foundation.sql` en el editor SQL de un proyecto nuevo de Supabase. Con la CLI también puedes usar `supabase db push` después de vincular el proyecto. La migración se aplica una sola vez; los cambios posteriores deben utilizar migraciones nuevas.
+En un proyecto nuevo de Supabase aplica las tres migraciones de `supabase/migrations` en orden numérico desde SQL Editor. Si ya aplicaste las dos primeras, ejecuta únicamente `202611280003_execution.sql`; conserva los datos existentes. Con la CLI también puedes usar `supabase db push` después de vincular el proyecto. Cada migración se aplica una sola vez.
 
 En Supabase Auth configura Site URL como `http://localhost:3000`. Si habilitas confirmación por correo, conserva la plantilla estándar: el usuario confirma desde el correo y después inicia sesión con contraseña.
 
@@ -35,12 +35,24 @@ pnpm typecheck
 pnpm build
 ```
 
-Comprueba persistencia creando una cuenta, guardando el perfil, creando un proyecto y recargando la página. Verifica el aislamiento con una segunda cuenta según `docs/architecture.md`. En una instancia de desarrollo puedes ejecutar `supabase/tests/access-control.sql` para comprobar políticas y privilegios; el script revierte sus datos al terminar.
+Las pruebas incluyen PostgreSQL temporal en memoria con PGlite. Ejecutan las migraciones reales y verifican las políticas, privilegios, invitaciones y reglas de aprobación. La identidad de Supabase se simula únicamente en esa base temporal; no se usan credenciales ni datos del proyecto remoto.
+
+Comprueba persistencia creando una cuenta, guardando el perfil, creando un proyecto y recargando la página. Verifica el flujo con dos cuentas según `docs/architecture.md`. En una instancia de desarrollo puedes ejecutar `supabase/tests/access-control.sql` para comprobar las políticas originales; el script revierte sus datos al terminar.
+
+Para probar el equipo, sigue [la guía de invitaciones](docs/team-setup.md). Para activar el tablero y los entregables, sigue [la guía de ejecución](docs/execution-setup.md).
 
 ## Alcance
 
-Implementado en código: registro, acceso, cierre y renovación de sesión, perfil editable, listado y creación transaccional de proyectos, membresía de líder y evento de creación. La base contempla los roles supervisor e integrante.
+Implementado: registro, acceso, cierre y renovación de sesión, perfil editable, listado y creación transaccional de proyectos. El líder genera invitaciones ligadas a un correo, puede revocarlas, cambia roles de integrante o supervisor y configura la aprobación final. Las operaciones generan eventos en la base. Las invitaciones se comparten manualmente; la aplicación no envía correos de invitación.
 
-Pendiente: invitaciones, asignación de roles, edición de proyectos, tareas, evidencias, chats, bitácora visible, notificaciones y conexión de la SI. El tablero es la estructura vacía de una siguiente etapa. No hay despliegue configurado.
+El líder crea, asigna y edita tareas con plazos, estimación de horas, criterios de aceptación y evidencias requeridas. El responsable o el líder reporta avances y bloqueos, adjunta enlaces o archivos y envía la entrega. Hay conversación general y por tarea, historial de eventos y actualización por Realtime. Los archivos JPG, PNG, WebP, PDF y TXT se guardan en un bucket privado, con un máximo de 10 MB por archivo.
+
+Las entregas pasan por revisión de la SI, del líder y, cuando corresponde, del supervisor. La conexión de la SI todavía está pendiente: enviar una entrega la deja en `si_pending`. No se simulan aprobaciones ni se permite cerrar una tarea saltándose esa revisión.
+
+Pendiente: conexión del proveedor de la SI, planificación asistida, propuestas de cambios desde conversaciones, resúmenes y recomendaciones de desbloqueo; solicitudes de permisos; transferencia de liderazgo, salida de integrantes, edición general del proyecto y notificaciones. No hay despliegue configurado. La autenticación continúa con Supabase Auth.
 
 Consulta `docs/architecture.md` para estructura y comprobaciones de permisos.
+
+## Publicar en Render
+
+El repositorio incluye `render.yaml` y `.node-version`. Sigue [la guía de despliegue](docs/render-deploy.md) para crear el Web Service, configurar las dos variables de Supabase y actualizar la URL de autenticación. Los cambios deben estar subidos a GitHub antes del despliegue.

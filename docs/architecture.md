@@ -1,4 +1,4 @@
-# Arquitectura · Primera etapa
+# Arquitectura · Proyectos, equipos y ejecución
 
 Aplicación modular Next.js con App Router y TypeScript. PostgreSQL en Supabase almacena los datos. Supabase Auth gestiona las sesiones mediante cookies. Las acciones de servidor validan entradas y comprueban la sesión; PostgreSQL aplica políticas por registro como segunda barrera.
 
@@ -7,6 +7,8 @@ Aplicación modular Next.js con App Router y TypeScript. PostgreSQL en Supabase 
 - `src/app`: rutas, formularios y acciones de servidor.
 - `src/lib`: configuración, sesión y cliente de Supabase exclusivo del servidor.
 - `src/modules/projects`: reglas y validaciones de dominio.
+- `src/modules/team`: validaciones y acceso a datos del equipo.
+- `src/modules/tasks`: validación, acceso a datos y estados de ejecución.
 - `supabase/migrations`: esquema versionado, privilegios, políticas y operaciones transaccionales.
 - `tests`: reglas de aprobación y validación.
 
@@ -14,21 +16,44 @@ Aplicación modular Next.js con App Router y TypeScript. PostgreSQL en Supabase 
 
 Líder: dirige y aprueba el trabajo. Supervisor: supervisa y puede asumir la aceptación final. Integrante: ejecuta actividades. Los roles pertenecen al proyecto.
 
-La primera etapa crea al autor como líder mediante una operación atómica. No expone escrituras directas sobre membresías, eventos ni modo de aprobación. Las invitaciones y designación de supervisor se implementarán con comprobaciones del líder en la siguiente etapa.
+La creación del proyecto incorpora al autor como líder mediante una operación atómica. No se exponen escrituras directas sobre membresías, eventos, invitaciones ni modo de aprobación. Las funciones de PostgreSQL obtienen al actor de la sesión y comprueban que sea líder antes de gestionar el equipo. El rol del líder no se transfiere desde estas funciones.
+
+Las invitaciones se ligan al correo normalizado y al rol de destino. Vencen en siete días, pueden revocarse y solo las acepta una cuenta con ese correo confirmado. El token se muestra una vez al líder; en la base se conserva únicamente su hash SHA-256. El hash tampoco está incluido en los privilegios de lectura de la API. Los eventos no contienen tokens. La aceptación es transaccional y repetirla desde la misma cuenta no duplica membresías ni eventos.
+
+Todas las mutaciones del equipo bloquean primero la fila del proyecto para serializar cambios concurrentes. La aprobación final de supervisor exige al menos un supervisor que ya se haya incorporado; no se permite degradar al último mientras siga vigente ese modo.
+
+Los integrantes pueden leer los perfiles de quienes comparten un proyecto con ellos. La edición sigue limitada al propietario del perfil. La lista de invitaciones pendientes solo es visible para el líder.
+
+La ruta de acceso conserva el destino de una invitación al registrarse, iniciar o cerrar sesión. El retorno se restringe a rutas locales con tokens válidos. La aceptación requiere una acción explícita de la persona invitada; abrir el enlace no la incorpora automáticamente.
 
 El campo organización del perfil es descriptivo. Las organizaciones con membresías y administración propias todavía no están implementadas. Actualmente el aislamiento se aplica por proyecto.
 
-Flujo implementado: registro o acceso → editar perfil → crear proyecto empresarial o académico → consultar proyecto y tablero vacío. La creación registra un evento consultable en la base; la interfaz de bitácora está pendiente.
+Flujo implementado: registro o acceso → editar perfil → crear proyecto → invitar equipo → crear y asignar tareas → reportar avances y bloqueos → adjuntar evidencias → enviar a revisión. Hay conversaciones por proyecto y tarea, historial de eventos y una suscripción a los eventos de cada proyecto para refrescar las vistas. El servidor vuelve a comprobar permisos en cada operación; las políticas de lectura también se aplican al canal en vivo.
+
+## Tareas y entregas
+
+`mutate_task` centraliza las operaciones de creación, edición, avance, evidencias, envío, revisión humana y reapertura. Obtiene la identidad de la sesión, verifica el rol y bloquea primero el proyecto y luego la tarea. Cada cambio de trabajo incrementa una revisión; los formularios incluyen la revisión que vieron y una escritura obsoleta se rechaza en lugar de sobrescribir datos nuevos.
+
+Enviar una entrega requiere evidencias y ausencia de bloqueo. Se guarda una copia del modo de aprobación del proyecto en la tarea, por lo que posteriores cambios de configuración afectan las siguientes entregas. Las fases son `si_pending`, `leader_pending`, `supervisor_pending` cuando corresponde y `approved`. Las solicitudes de cambios permiten corregir y reenviar con otra revisión. Reabrir o editar requisitos invalida revisiones en curso y conserva el historial. Solo una entrega aprobada puede tener estado `done`.
+
+`record_task_si_review` está reservado a `service_role`. No puede ejecutarlo una sesión de usuario, incluido el líder. Rechaza resultados de versiones obsoletas. La SI aún no está conectada; por tanto, las entregas quedan pendientes hasta integrar un servidor de confianza que produzca una revisión real. El flujo completo se comprueba en PostgreSQL local con el rol de servicio, sin simular una aprobación en la aplicación.
+
+Los archivos se almacenan en `fellowship-evidence`, un bucket privado con límites de MIME y tamaño. La ruta vincula proyecto, tarea y usuario; las políticas verifican esa relación. No se permiten reemplazos. Una evidencia vinculada no puede borrarse desde el cliente. Las descargas comprueban sesión y membresía y generan una URL con vigencia de 60 segundos para descargar el archivo. Las subidas sin vincular se pueden limpiar desde su cuenta propietaria; si falla la escritura de evidencia, la acción intenta esa limpieza.
+
+Las conversaciones son registros inmutables, vinculados a un proyecto y opcionalmente a una tarea del mismo proyecto. La vista muestra los últimos 50 mensajes y 30 eventos; paginación y búsqueda quedan pendientes. El registro de mensajes no implica análisis de acuerdos por la SI, todavía sin conectar.
 
 ## Siguientes etapas
 
-1. Invitaciones, equipo y configuración de aprobaciones.
-2. Tareas, evidencias, historial y estados controlados en PostgreSQL.
-3. Conversaciones y propuestas de actualización vinculadas a mensajes de origen.
-4. SI mediante procesos de segundo plano con reintentos y registro de resultados.
+1. Conectar la SI para revisión real de entregas y planificación.
+2. Propuestas de cambios vinculadas a mensajes de origen, resúmenes y desbloqueo asistido.
+3. Procesos en segundo plano con reintentos y registro de resultados, notificaciones y permisos solicitados.
 
-Las funciones de aprobación de TypeScript documentan y prueban reglas acordadas; todavía no controlan tareas reales. Al incorporar tareas, esas condiciones también deben protegerse en PostgreSQL. La SI no está conectada ni se simulan sus revisiones.
+Las reglas de aprobación también están protegidas en PostgreSQL. Los formularios no pueden escribir directamente estados, membresías, evidencias o revisiones.
 
 ## Comprobación de permisos con Supabase
 
-Usa dos cuentas: una crea un proyecto y la otra no puede leerlo, leer sus integrantes ni sus eventos, ni modificar membresías. Comprueba también que una cuenta no modifica el perfil de otra y que una sesión anónima no ejecuta `create_project`. Estas comprobaciones requieren una instancia conectada y no se sustituyen por las pruebas unitarias.
+`tests/team-database.test.ts` ejecuta ambas migraciones sobre PostgreSQL local en memoria. Comprueba aislamiento, privilegios, correo confirmado, revocación, vencimiento, aceptación repetida, acceso a perfiles y protección del supervisor. Esta prueba utiliza un esquema de identidad reducido para representar la sesión de Supabase.
+
+`tests/execution.test.ts` ejecuta las tres migraciones con esquemas reducidos de Auth y Storage, manteniendo las funciones y políticas reales de la aplicación. Comprueba asignación, versiones, bloqueos, archivos privados e inmutables, orden de revisiones, rechazo de revisiones obsoletas, canales de conversación y aislamiento. Las pruebas no ejercitan el transporte HTTP de Storage ni la entrega de eventos por Realtime; esos servicios requieren una comprobación contra Supabase.
+
+En el entorno conectado usa dos cuentas: antes de aceptar una invitación, la segunda no debe ver el proyecto. Tras aceptarla con el correo correcto, debe verlo con el rol asignado y sin controles de gestión. Comprueba también la confirmación de correo, la persistencia tras recargar y la revocación de un enlace aún no aceptado. Las pruebas locales no sustituyen esa integración con Supabase Auth y PostgREST.
