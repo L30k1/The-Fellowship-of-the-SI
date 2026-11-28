@@ -105,11 +105,14 @@ async function executeSIRun(runId: string) {
   let result = null;
   let tokens: number | null = null;
   let failure: string | null = null;
+  const startedAt = Date.now();
   try {
     const loaded = await loadContext(client, job);
+    const contextMs = Date.now() - startedAt;
     manifest = loaded.manifest;
     const generated = await requestSI({ apiKey: config.apiKey, model: config.model, kind: job.kind, context: loaded.context, manifest, attachments: loaded.attachments, inspectedEvidence: loaded.inspected });
     result = generated.result; tokens = generated.tokens;
+    console.info("[SI] analysis_completed", { kind: job.kind, contextMs, generationMs: Date.now() - startedAt - contextMs });
   } catch (error) {
     // Log only known codes and numeric status; provider bodies may contain
     // credentials or private project content.

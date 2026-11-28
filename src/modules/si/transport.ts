@@ -38,17 +38,22 @@ export async function requestSI(options: {
   });
   const schema = z.toJSONSchema(outputSchema, { target: "draft-7" });
   delete schema.$schema;
+  const planInstructions = options.kind === "plan"
+    ? "\nPrepara un plan conciso: normalmente 3 a 8 actividades, salvo que el objetivo o el líder requieran otro desglose (máximo 15). Usa una o dos frases por campo y evita repetir el objetivo en cada tarea. Conserva criterios verificables, evidencias y justificaciones específicas. No añadas decisiones si no hay acuerdos explícitos que citar."
+    : "";
+  const fastPlan = options.kind === "plan" && /^gemini-4-(?:hydrogen|carbon|argon|neon)(?:-|$)/.test(options.model);
   const parts = [{ text: JSON.stringify({ kind: options.kind, context: options.context }) }, ...(options.attachments ?? []).map(geminiPart)];
   let response: Response;
   try {
     response = await (options.fetcher ?? fetch)(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(options.model)}:generateContent`, {
       method: "POST", headers: { "x-goog-api-key": options.apiKey, "Content-Type": "application/json" },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: `${instructions}\nContrato JSON de la respuesta (incluye todas las propiedades requeridas y respeta los límites; no devuelvas el esquema):\n${JSON.stringify(schema)}` }] },
+        systemInstruction: { parts: [{ text: `${instructions}${planInstructions}\nContrato JSON de la respuesta (incluye todas las propiedades requeridas y respeta los límites; no devuelvas el esquema):\n${JSON.stringify(schema)}` }] },
         contents: [{ role: "user", parts }],
         generationConfig: {
           maxOutputTokens: options.kind === "plan" ? 8000 : options.kind === "summary" || options.kind === "unblock" ? 2500 : 4500,
           responseMimeType: "application/json",
+          ...(fastPlan ? { thinkingConfig: { thinkingLevel: "LOW" } } : {}),
         },
       }),
       signal: AbortSignal.timeout(60000),

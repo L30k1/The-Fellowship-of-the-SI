@@ -18,10 +18,24 @@ export function SIPoll({ projectId, activeIds }: { projectId: string; activeIds:
   useEffect(() => {
     if (!key) return;
     const ids = key.split(",").slice(0, 3);
-    const resume = () => startTransition(async () => { for (const id of ids) await resumeSI(projectId, id); router.refresh(); });
+    let inFlight = false;
+    let cancelled = false;
+    const resume = () => {
+      if (inFlight || cancelled) return;
+      inFlight = true;
+      startTransition(async () => {
+        try {
+          for (const id of ids) {
+            if (cancelled) return;
+            await resumeSI(projectId, id);
+          }
+          if (!cancelled) router.refresh();
+        } finally { inFlight = false; }
+      });
+    };
     resume();
-    const timer = setInterval(resume, 7000);
-    return () => clearInterval(timer);
+    const timer = setInterval(resume, 3000);
+    return () => { cancelled = true; clearInterval(timer); };
   }, [key, projectId, router]);
   return null;
 }
