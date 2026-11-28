@@ -6,13 +6,13 @@ import { cache } from "react";
 
 export type Task = {
   id: string; project_id: string; title: string; description: string; acceptance_criteria: string;
-  evidence_requirements: string; assignee_id: string; due_date: string; estimated_hours: number;
+  evidence_requirements: string; assignee_id: string | null; due_date: string; estimated_hours: number;
   status: TaskStatus; progress: number; block_reason: string; review_state: ReviewState;
   approval_mode: ApprovalMode; revision: number;
 };
 export type Evidence = { id: string; label: string; url: string | null; storage_path: string | null; file_name: string | null; created_at: string };
 export type TaskReview = { id: string; stage: string; actor_id: string | null; approved: boolean; notes: string; task_revision: number; created_at: string };
-export type Message = { id: string; author_id: string; body: string; created_at: string };
+export type Message = { id: string; author_id: string | null; body: string; created_at: string };
 export type ProjectEvent = { id: string; actor_id: string | null; source: string; event_type: string; payload: Record<string, unknown>; created_at: string };
 
 export const getTaskBoard = cache(async function getTaskBoard(projectId: string) {

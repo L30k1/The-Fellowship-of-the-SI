@@ -23,7 +23,7 @@ export async function ExecutionPanel({ projectId, role }: { projectId: string; r
       return <section className={`column column-${index}`} key={status}><div className="section-heading"><h3>{statusLabels[status]}</h3><span className="count">{column.length}</span></div>
         {column.length === 0 && <p>Sin actividades en este estado.</p>}
         {column.map(task => <Link className="task-card" href={`/proyectos/${projectId}/tareas/${task.id}`} key={task.id}>
-          <h3>{task.title}</h3><p>{members.find(member => member.user_id === task.assignee_id)?.name ?? "Perfil pendiente"}</p>
+          <h3>{task.title}</h3><p>{members.find(member => member.user_id === task.assignee_id)?.name ?? (task.assignee_id ? "Perfil pendiente" : "Sin responsable")}</p>
           <progress value={task.progress} max={100} aria-label={`Avance de ${task.title}`} /><div className="section-heading"><span>{task.progress}%</span><span>{task.estimated_hours} h</span></div>
           <p>Entrega: {formatDate(task.due_date)}</p>
           {task.review_state !== "working" && <span className="review-tag">{reviewLabels[task.review_state]}</span>}
@@ -40,7 +40,7 @@ export async function Conversation({ projectId, taskId, members }: { projectId: 
   return <section className="panel"><h2>{taskId ? "Conversación de la actividad" : "Conversación del proyecto"}</h2>
     <p className="muted">Los mensajes quedan guardados y, con la SI configurada, generan un análisis de acuerdos. Los cambios al plan siempre requieren aprobación del líder.</p>
     <ol className="message-list">{messages.length === 0 && <li className="muted">Comparte el primer avance con tu equipo.</li>}{messages.map(message => <li id={`message-${message.id}`} key={message.id}>
-      <div className="section-heading"><strong>{members.find(member => member.user_id === message.author_id)?.name ?? "Integrante"}</strong><time className="muted" dateTime={message.created_at}>{formatDate(message.created_at, true)}</time></div><p className="preserve">{message.body}</p>
+      <div className="section-heading"><strong>{members.find(member => member.user_id === message.author_id)?.name ?? (message.author_id ? "Integrante" : "Cuenta eliminada")}</strong><time className="muted" dateTime={message.created_at}>{formatDate(message.created_at, true)}</time></div><p className="preserve">{message.body}</p>
     </li>)}</ol><MessageForm projectId={projectId} taskId={taskId} />
   </section>;
 }
@@ -56,7 +56,7 @@ const eventLabels: Record<string, string> = {
 export async function History({ projectId, taskId, members }: { projectId: string; taskId?: string; members: TeamMember[] }) {
   const events = await getProjectEvents(projectId, taskId);
   return <section className="panel"><h2>Historial de actualizaciones</h2><p className="muted">Últimos 30 eventos registrados.</p><ol className="history-list">{events.map(event => <li key={event.id}>
-    <strong>{eventLabels[event.event_type] ?? "Actualización del proyecto"}</strong><p className="muted">{event.source === "si" ? "SI" : members.find(member => member.user_id === event.actor_id)?.name ?? "Integrante"} · {formatDate(event.created_at, true)}</p>
+    <strong>{eventLabels[event.event_type] ?? "Actualización del proyecto"}</strong><p className="muted">{event.source === "si" ? "SI" : members.find(member => member.user_id === event.actor_id)?.name ?? (event.actor_id ? "Integrante" : "Cuenta eliminada")} · {formatDate(event.created_at, true)}</p>
     {typeof event.payload.reason === "string" && <p className="preserve">{event.payload.reason}</p>}
     {typeof event.payload.task_id === "string" && !taskId && <Link className="text-link" href={`/proyectos/${projectId}/tareas/${event.payload.task_id}`}>Ver actividad</Link>}
   </li>)}</ol></section>;

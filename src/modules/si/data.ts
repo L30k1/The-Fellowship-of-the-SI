@@ -4,7 +4,7 @@ import type { SIKind, SIManifest, SIOutput } from "./schemas";
 import { cache } from "react";
 
 export type SIRun = {
-  id: string; requested_by: string; kind: SIKind; task_id: string | null;
+  id: string; requested_by: string | null; kind: SIKind; task_id: string | null;
   status: "queued" | "running" | "completed" | "failed" | "applied";
   result: SIOutput | null; input_manifest: SIManifest; error_message: string | null;
   attempts: number; created_at: string;

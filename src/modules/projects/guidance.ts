@@ -1,6 +1,6 @@
 import type { TaskStatus, ReviewState } from "@/modules/tasks/schemas";
 
-export type GuideTask = { id: string; assignee_id: string; status: TaskStatus; review_state: ReviewState };
+export type GuideTask = { id: string; assignee_id: string | null; status: TaskStatus; review_state: ReviewState };
 export function leaderNextStep(input: { projectId: string; leaderId: string; memberCount: number; pendingInvites: number; tasks: GuideTask[]; plan?: { id: string; status: string; taskCount: number } }) {
   const base = `/proyectos/${input.projectId}`;
   const review = input.tasks.find(task => task.review_state === "leader_pending");
