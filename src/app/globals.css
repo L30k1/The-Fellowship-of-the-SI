@@ -110,3 +110,6 @@
 .account-deletion h2 { color: #a02527; }
 button.danger { background: #a02527; color: white; }
 button.danger:hover:not(:disabled) { background: #821c1e; }
+
+.auth-screen { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 48px 16px; }
+.auth-screen h1 { text-align: center; }

@@ -1,0 +1,8 @@
+{
+  "project_id": "fellowship-si",
+  "auth": {
+    "third_party": {
+      "clerk": { "enabled": true, "domain": "apparent-panda-6289.clerk.accounts.dev" }
+    }
+  }
+}

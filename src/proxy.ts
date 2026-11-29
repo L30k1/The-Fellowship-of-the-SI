@@ -1,24 +1,12 @@
-import { createServerClient } from "@supabase/ssr";
-import { NextResponse, type NextRequest } from "next/server";
-import { isConfigured, supabaseConfig } from "@/lib/config";
+import { clerkMiddleware } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
 
-export async function proxy(request: NextRequest) {
-  let response = NextResponse.next({ request });
-  if (!isConfigured()) return response;
-  const { url, key } = supabaseConfig();
-  const client = createServerClient(url, key, {
-    cookies: {
-      getAll: () => request.cookies.getAll(),
-      setAll(values) {
-        values.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
-        values.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
-      },
-    },
-  });
-  await client.auth.getUser();
+// Authorization runs next to data operations, through requireUser and RLS.
+export default clerkMiddleware(() => {
+  const response = NextResponse.next();
   response.headers.set("Cache-Control", "private, no-store");
   return response;
-}
-
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };
+});
+export const config = {
+  matcher: ["/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)", "/(api|trpc)(.*)", "/__clerk/(.*)"],
+};

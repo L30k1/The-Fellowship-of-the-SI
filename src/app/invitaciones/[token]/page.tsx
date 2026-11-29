@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { isConfigured } from "@/lib/config";
-import { createClient } from "@/lib/supabase/server";
+import { currentUser } from "@clerk/nextjs/server";
 import { invitationTokenSchema } from "@/modules/team/schemas";
 import { AcceptForm } from "./accept-form";
 
@@ -16,7 +16,7 @@ export default async function Invitation({ params }: { params: Promise<{ token: 
   const { token } = await params;
   if (!invitationTokenSchema.safeParse(token).success) notFound();
   const configured = isConfigured();
-  const user = configured ? (await (await createClient()).auth.getUser()).data.user : null;
+  const user = configured ? await currentUser() : null;
   const loginPath = `/acceso?next=${encodeURIComponent(`/invitaciones/${token}`)}`;
   return <section className="narrow">
     <p className="eyebrow">CONSTRUYAN EL SIGUIENTE AVANCE</p>
@@ -24,7 +24,7 @@ export default async function Invitation({ params }: { params: Promise<{ token: 
     <p className="muted">Acepta con la cuenta del correo al que se dirigió esta invitación. El proyecto y sus integrantes estarán disponibles después de comprobar tu acceso.</p>
     <div className="panel form-stack">
       {!configured ? <p role="status">La conexión con el espacio de trabajo todavía no está configurada.</p> : user ? <>
-        <p>Estás usando <strong className="wrap">{user.email}</strong>.</p>
+        <p>Estás usando <strong className="wrap">{user.primaryEmailAddress?.emailAddress}</strong>.</p>
         <AcceptForm token={token} />
         <Link className="text-link" href={loginPath}>Usar otra cuenta</Link>
       </> : <>

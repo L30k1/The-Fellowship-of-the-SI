@@ -6,7 +6,7 @@ La aplicación necesita un **Web Service** de Node.js. Sus acciones de servidor,
 
 Sube a la rama `main` de `L30k1/The-Fellowship-of-the-SI` todos los cambios de esta aplicación, incluidas las nuevas carpetas, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.node-version` y `render.yaml`. Hay cambios locales que deben estar en GitHub antes de crear el servicio. `.env.local` permanece excluido por `.gitignore`; sus valores se configuran desde Render.
 
-Las cuatro migraciones deben estar aplicadas en el proyecto existente de Supabase. Render no ejecuta migraciones automáticamente ni necesita crear otra base de datos.
+Las seis migraciones deben estar aplicadas en el proyecto existente de Supabase. Render no ejecuta migraciones automáticamente ni necesita crear otra base de datos.
 
 ## Crear el servicio manualmente
 
@@ -43,7 +43,7 @@ El repositorio incluye `render.yaml`. Puedes usar **New → Blueprint**, selecci
 
 ## Actualizar Supabase Auth
 
-Sigue la [guía de confirmación de correo](email-confirmation.md) para configurar las redirecciones y la plantilla. Si usas un dominio propio, configura `APP_URL` con su origen HTTPS. Render proporciona su dirección automáticamente mediante `RENDER_EXTERNAL_URL`.
+Sigue la [guía de Clerk](clerk-setup.md) para configurar las claves, la integración de Supabase y el webhook. Si usas un dominio propio, configura `APP_URL` con su origen HTTPS. Render proporciona su dirección automáticamente mediante `RENDER_EXTERNAL_URL`.
 
 En **Authentication → URL Configuration** establece **Site URL** como la URL HTTPS real que te dio Render. Si también seguirás usando el proyecto en local, conserva `http://localhost:3000` y `http://127.0.0.1:3000` en las URL de redirección permitidas. Guarda los cambios.
 
@@ -51,6 +51,8 @@ Comprueba registro y confirmación de correo desde la dirección publicada, inic
 
 ## Estado del producto
 
-El despliegue publica las funciones actuales. Para activar la SI agrega manualmente `SI_API_KEY`, `SUPABASE_SECRET_KEY` y `SI_MODEL` según [la guía de SI](si-setup.md). Los integrantes usan la conexión del servidor desde la URL publicada; la computadora local puede estar apagada. La autenticación sigue usando Supabase Auth.
+El despliegue publica las funciones actuales. Para activar la SI agrega manualmente `SI_API_KEY`, `SUPABASE_SECRET_KEY` y `SI_MODEL` según [la guía de SI](si-setup.md). Los integrantes usan la conexión del servidor desde la URL publicada; la computadora local puede estar apagada. La autenticación usa Clerk y sus tokens acceden a Supabase mediante la integración nativa.
 
 Referencias oficiales: [Next.js en Render](https://render.com/docs/deploy-nextjs-app), [servicios web y puerto](https://render.com/docs/web-services), [versiones de Node.js](https://render.com/docs/node-version), [variables de entorno](https://render.com/docs/configure-environment-variables), [URLs de Supabase Auth](https://supabase.com/docs/guides/auth/redirect-urls).
+
+La versión con Clerk requiere también las variables declaradas en `render.yaml`, las seis migraciones y la configuración de autenticación externa antes de habilitar el servicio. Usa claves de producción para un despliegue público de producción.

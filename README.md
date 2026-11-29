@@ -4,22 +4,11 @@ Fellowship es una plataforma web de gestión de proyectos para equipos empresari
 
 Su propósito es resolver la falta de claridad sobre qué debe hacerse, quién es responsable y cómo se comprueba que un resultado cumple lo acordado. Para ello, transforma los objetivos de un proyecto en actividades con responsables, fechas, criterios de aceptación y evidencias requeridas.
 
-## Estado actual del registro
+## Acceso con Clerk
 
-**La creación de nuevas cuentas está temporalmente bloqueada por un problema con el servicio de Supabase, utilizado para la base de datos y la autenticación de la plataforma.**
+El registro, inicio de sesión, recuperación de acceso y verificación de correo usan Clerk. Supabase mantiene PostgreSQL, Storage y Realtime. Las cuentas anteriores de Supabase Auth no se importan ni se vinculan por correo: cada persona debe crear su cuenta nueva en Clerk.
 
-El problema identificado corresponde al límite de envío de correos de confirmación. Al alcanzarse ese límite, las personas no pueden completar normalmente el registro de una cuenta nueva. La incidencia afecta al proceso de registro y confirmación; las cuentas que ya están creadas y confirmadas pueden utilizar la opción **Iniciar sesión**.
-
-## Cuenta para acceder
-
-Para entrar a la plataforma, abre **Cuenta**, introduce los siguientes datos y pulsa **Iniciar sesión**:
-
-| Dato | Valor |
-| --- | --- |
-| Correo electrónico | `leokike.kong@gmail.com` |
-| Contraseña | `12345678` |
-
-Esta cuenta ya está creada y su correo está confirmado, por lo que no necesita un registro nuevo ni otro correo de confirmación.
+Consulta [la configuración de Clerk](docs/clerk-setup.md) antes de iniciar o desplegar esta versión. La aplicación requiere las seis migraciones, la integración nativa de Clerk en Supabase y las variables de ambos servicios.
 
 ## Descripción de la página
 
@@ -31,9 +20,9 @@ La plataforma está orientada a empresas, instituciones educativas y equipos mul
 
 ### Cuenta y acceso
 
-La sección **Cuenta** reúne el inicio de sesión mediante correo y contraseña, la creación de cuentas y el reenvío de confirmaciones. Cuando una persona ya está autenticada, permite cerrar la sesión.
+La sección **Cuenta** dirige al acceso de Clerk y, cuando hay una sesión activa, permite continuar al espacio de trabajo o cerrarla. El registro y la recuperación de acceso se realizan con los componentes de Clerk.
 
-El registro contempla la verificación del correo electrónico. Esta comprobación también permite que las invitaciones de un proyecto se acepten con la cuenta a la que fueron dirigidas. La disponibilidad de nuevos registros está sujeta a la incidencia descrita anteriormente.
+El registro contempla la verificación del correo electrónico. Esta comprobación también permite que las invitaciones de un proyecto se acepten con la cuenta a la que fueron dirigidas. El correo principal debe estar verificado en Clerk para aceptar invitaciones.
 
 ### Perfil personal
 

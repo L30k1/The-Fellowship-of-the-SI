@@ -1,6 +1,6 @@
 # Arquitectura · Proyectos, equipos y ejecución
 
-Aplicación modular Next.js con App Router y TypeScript. PostgreSQL en Supabase almacena los datos. Supabase Auth gestiona las sesiones mediante cookies. Las acciones de servidor validan entradas y comprueban la sesión; PostgreSQL aplica políticas por registro como segunda barrera.
+Aplicación modular Next.js con App Router y TypeScript. PostgreSQL en Supabase almacena los datos. Clerk gestiona las sesiones. Sus tokens se envían a Supabase mediante la integración nativa de autenticación externa. Un vínculo de issuer y subject con un UUID interno identifica a la persona en las políticas y funciones. Las acciones de servidor validan entradas y comprueban la sesión; PostgreSQL aplica políticas por registro como segunda barrera.
 
 ## Estructura
 
@@ -17,7 +17,7 @@ Aplicación modular Next.js con App Router y TypeScript. PostgreSQL en Supabase 
 
 Líder: dirige y aprueba el trabajo. Supervisor: supervisa y puede asumir la aceptación final. Integrante: ejecuta actividades. Los roles pertenecen al proyecto.
 
-La creación del proyecto incorpora al autor como líder mediante una operación atómica. No se exponen escrituras directas sobre membresías, eventos, invitaciones ni modo de aprobación. Las funciones de PostgreSQL obtienen al actor de la sesión y comprueban que sea líder antes de gestionar el equipo. El rol del líder no se transfiere desde estas funciones.
+La creación del proyecto incorpora al autor como líder mediante una operación atómica. No se exponen escrituras directas sobre membresías, eventos, invitaciones ni modo de aprobación. Las funciones de PostgreSQL obtienen al actor de `current_app_user_id()`, que resuelve el token verificado de Clerk, y comprueban que sea líder antes de gestionar el equipo. El rol del líder no se transfiere desde estas funciones.
 
 Las invitaciones se ligan al correo normalizado y al rol de destino. Vencen en siete días, pueden revocarse y solo las acepta una cuenta con ese correo confirmado. El token se muestra una vez al líder; en la base se conserva únicamente su hash SHA-256. El hash tampoco está incluido en los privilegios de lectura de la API. Los eventos no contienen tokens. La aceptación es transaccional y repetirla desde la misma cuenta no duplica membresías ni eventos.
 
@@ -74,3 +74,13 @@ Las reglas de aprobación también están protegidas en PostgreSQL. Los formular
 `tests/execution.test.ts` ejecuta las cuatro migraciones con esquemas reducidos de Auth y Storage, manteniendo las funciones y políticas reales de la aplicación. Comprueba asignación, versiones, bloqueos, archivos privados e inmutables, orden de revisiones, reservas y reintentos de SI, aprobación atómica de propuestas, fuentes, cuota e aislamiento. `tests/si-transport.test.ts` usa respuestas simuladas del proveedor para verificar formato, errores, contexto autorizado y evidencias. Las pruebas no realizan llamadas facturables ni ejercitan el transporte HTTP de Storage o Realtime; esos servicios requieren una comprobación conectada.
 
 En el entorno conectado usa dos cuentas: antes de aceptar una invitación, la segunda no debe ver el proyecto. Tras aceptarla con el correo correcto, debe verlo con el rol asignado y sin controles de gestión. Comprueba también la confirmación de correo, la persistencia tras recargar y la revocación de un enlace aún no aceptado. Las pruebas locales no sustituyen esa integración con Supabase Auth y PostgREST.
+
+## Migración a Clerk
+
+`20261129025702_clerk_auth.sql` desvincula las claves foráneas de la aplicación de `auth.users` y las dirige a `app_users`. Los IDs anteriores quedan como referencias inertes sin identidad de Clerk ni correos importados. Las cuentas nuevas no heredan proyectos por coincidir en correo. No se eliminan proyectos históricos durante la migración.
+
+Solo el servidor puede sincronizar una identidad y su correo principal verificado, obtenidos con el SDK de Clerk. Los clientes no pueden crear ni editar el vínculo. Las consultas normales continúan usando el token de la persona y RLS, nunca la clave administrativa. La clave administrativa se reserva para sincronizar identidad y limpiar cuentas.
+
+El borrado explícito limpia primero los archivos privados mediante Storage, transfiere los compartidos y elimina los datos de la persona; después elimina la cuenta de Clerk. Si falla el segundo paso se puede reintentar desde Cuenta. El webhook firmado `user.deleted` usa la misma limpieza y devuelve 503 para que Clerk reintente ante un fallo. Las identidades eliminadas quedan revocadas para impedir su recreación por un token anterior. Al desaparecer el último supervisor, la aprobación final pasa al líder y las tareas pendientes que lo exigían vuelven a trabajo con una revisión nueva.
+
+Las pruebas de `clerk-database.test.ts` ejecutan las seis migraciones y prueban issuer/subject, ausencia de enlace por correo, aislamiento, invitaciones verificadas, Storage con owner_id de Clerk y revocación tras borrar una cuenta.

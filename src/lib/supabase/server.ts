@@ -1,18 +1,13 @@
 import "server-only";
-import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { auth } from "@clerk/nextjs/server";
+import { createClient as supabaseClient } from "@supabase/supabase-js";
 import { supabaseConfig } from "@/lib/config";
 
 export async function createClient() {
-  const store = await cookies();
+  const session = await auth();
   const { url, key } = supabaseConfig();
-  return createServerClient(url, key, {
-    cookies: {
-      getAll: () => store.getAll(),
-      setAll(values) {
-        try { values.forEach(({ name, value, options }) => store.set(name, value, options)); }
-        catch { /* Los componentes de servidor delegan la renovación al proxy. */ }
-      },
-    },
+  return supabaseClient(url, key, {
+    accessToken: () => session.getToken(),
+    auth: { persistSession: false, autoRefreshToken: false },
   });
 }
