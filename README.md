@@ -1,90 +1,169 @@
 # Fellowship · SI
 
-Fellowship es una plataforma web de gestión de proyectos para equipos empresariales y académicos. Reúne objetivos, personas, actividades, conversaciones y evidencias en un mismo espacio, con apoyo de la Super Inteligencia (SI) para planificar el trabajo y revisar las entregas.
+Fellowship es una aplicación de gestión de proyectos para equipos empresariales y académicos. Reúne objetivos, personas, actividades, conversaciones y evidencias, con apoyo de la Super Inteligencia (SI) para planificar el trabajo y revisar entregas.
 
-Su propósito es resolver la falta de claridad sobre qué debe hacerse, quién es responsable y cómo se comprueba que un resultado cumple lo acordado. Para ello, transforma los objetivos de un proyecto en actividades con responsables, fechas, criterios de aceptación y evidencias requeridas.
+## Estado actual
 
-## Acceso con Clerk
+**El inicio de sesión con Clerk ya está operativo.** La aplicación utiliza Clerk para el acceso y las sesiones, y Supabase para la base de datos, los archivos privados y las actualizaciones en vivo.
 
-El registro, inicio de sesión, recuperación de acceso y verificación de correo usan Clerk. Supabase mantiene PostgreSQL, Storage y Realtime. Las cuentas anteriores de Supabase Auth no se importan ni se vinculan por correo: cada persona debe crear su cuenta nueva en Clerk.
+El proyecto incluye navegación por secciones, gestión de equipos e invitaciones, tablero de actividades, evidencias, revisiones humanas y herramientas de SI con Gemini. Las mejoras recientes reducen las consultas repetidas al navegar y las recargas mientras se espera una respuesta de la SI.
 
-Consulta [la configuración de Clerk](docs/clerk-setup.md) antes de iniciar o desplegar esta versión. La aplicación requiere las seis migraciones, la integración nativa de Clerk en Supabase y las variables de ambos servicios.
+Las cuentas anteriores de Supabase Auth no se importan ni se vinculan por correo. El acceso actual utiliza cuentas de Clerk.
 
-## Descripción de la página
+## Cómo usar la aplicación
 
-### Inicio
+1. Entra desde **Cuenta** e inicia sesión con Clerk. Si todavía no tienes una cuenta, utiliza **Registrarse** y completa la verificación que solicite Clerk.
+2. Completa **Mi perfil** con tu nombre, formación, habilidades y roles habituales.
+3. En **Mis proyectos**, abre un proyecto existente o selecciona **Nuevo proyecto** para definir su nombre, entorno y objetivo.
+4. Desde **Equipo**, el líder puede generar invitaciones y compartir sus enlaces. La persona invitada debe aceptar con el correo principal verificado al que se dirigió la invitación.
+5. En **Plan con SI**, prepara las actividades y revisa las propuestas antes de aprobarlas.
+6. Usa **Actividades** para registrar avances, atender bloqueos, adjuntar evidencias y enviar entregas a revisión.
 
-La página principal presenta Fellowship, su propósito y su enfoque de trabajo: definir un resultado compartido, conectar las capacidades del equipo, construir con seguimiento y validar cada entrega. Incluye accesos a los proyectos, al perfil y a la cuenta.
+### Secciones de cada proyecto
 
-La plataforma está orientada a empresas, instituciones educativas y equipos multidisciplinarios que necesitan coordinar responsabilidades y mantener visibles sus avances.
+El menú indica la sección activa. En escritorio aparece como una barra lateral; en pantallas pequeñas se convierte en una barra horizontal desplazable.
 
-### Cuenta y acceso
+| Sección | Qué encontrarás |
+| --- | --- |
+| **Resumen** | Objetivo, indicadores del trabajo y guía del siguiente paso. |
+| **Actividades** | Tablero con responsables, avances, fechas y estados. |
+| **Plan con SI** | Planificación, asignaciones sugeridas, resúmenes y propuestas para revisar. |
+| **Equipo** | Personas, capacidades, roles, invitaciones y configuración de aprobación final. |
+| **Conversación** | Mensajes generales y acuerdos del proyecto. |
+| **Historial** | Cambios, revisiones y decisiones registrados. |
 
-La sección **Cuenta** dirige al acceso de Clerk y, cuando hay una sesión activa, permite continuar al espacio de trabajo o cerrarla. El registro y la recuperación de acceso se realizan con los componentes de Clerk.
+El detalle de cada actividad también está separado en **Entrega**, **Seguimiento**, **SI de la actividad**, **Conversación** e **Historial**. El formulario de creación de proyectos tiene su propia página en `/proyectos/nuevo`.
 
-El registro contempla la verificación del correo electrónico. Esta comprobación también permite que las invitaciones de un proyecto se acepten con la cuenta a la que fueron dirigidas. El correo principal debe estar verificado en Clerk para aceptar invitaciones.
+### Roles y permisos
 
-### Perfil personal
+| Rol | Responsabilidades |
+| --- | --- |
+| **Líder** | Define actividades, invita al equipo, administra roles, aprueba propuestas y revisa entregas. |
+| **Supervisor** | Supervisa el trabajo y realiza la aprobación final cuando el proyecto la requiere. |
+| **Integrante** | Ejecuta actividades, comunica avances y bloqueos y presenta evidencias. |
 
-En **Mi perfil**, cada persona puede registrar su nombre, empresa o institución, formación académica, habilidades técnicas y personales y roles habituales.
+Los roles pertenecen a cada proyecto. La aplicación comprueba la sesión y PostgreSQL aplica permisos por registro para limitar el acceso a sus integrantes.
 
-Esta información ayuda a conocer las capacidades del equipo y sirve como contexto para proponer una distribución del trabajo acorde con las habilidades y la carga visible de sus integrantes.
+### Entregas y evidencias
 
-### Proyectos
+Cada actividad incluye responsable, fecha, horas estimadas, criterios de aceptación y evidencias requeridas. El tablero distingue actividades pendientes, en desarrollo, bloqueadas y terminadas.
 
-La sección **Proyectos** permite consultar los espacios a los que pertenece una persona y crear un proyecto con nombre, objetivo y contexto empresarial o académico.
+Las evidencias admiten enlaces HTTPS y archivos JPG, PNG, WebP, PDF o TXT de hasta **10 MB por archivo**. Los archivos se guardan en un bucket privado y sus descargas requieren acceso al proyecto.
 
-Cada proyecto reúne su equipo, tablero de actividades, conversaciones, historial y herramientas de SI. La guía del líder muestra acciones según la situación del proyecto, como preparar el plan, revisar una propuesta, incorporar integrantes o atender un bloqueo.
+Enviar una entrega inicia la revisión de la SI. Después interviene el líder y, si corresponde, el supervisor. Las observaciones permiten solicitar cambios y reenviar otra versión. Una actividad solo se considera terminada después de las aprobaciones necesarias. Las versiones y las operaciones transaccionales evitan sobrescribir cambios o aprobar una entrega desactualizada.
 
-### Equipo y roles
+## Super Inteligencia
 
-El espacio de personas permite al líder generar invitaciones dirigidas a un correo electrónico y compartir sus enlaces. También puede consultar invitaciones pendientes, revocarlas y administrar los roles del equipo.
+La SI utiliza Gemini para:
 
-Los roles tienen responsabilidades distintas:
+- Proponer actividades con responsables, fechas, tiempos, criterios y evidencias.
+- Sugerir asignaciones según las capacidades y la carga visible del equipo.
+- Resumir avances, decisiones y bloqueos.
+- Analizar acuerdos del chat y proponer cambios con referencias a sus mensajes de origen.
+- Recomendar acciones ante un bloqueo.
+- Comparar el contenido de las evidencias adjuntas con los requisitos de una entrega.
 
-- **Líder:** define actividades, incorpora personas, distribuye responsabilidades, aprueba propuestas de la SI y revisa las entregas.
-- **Supervisor:** realiza la aprobación final cuando el proyecto requiere esa intervención.
-- **Integrante:** participa en el proyecto, comunica avances y bloqueos y presenta evidencias de sus actividades.
+Las propuestas se conservan para revisarlas. El líder puede ajustar las actividades antes de aprobar el plan; los cambios no se aplican automáticamente. La aprobación humana sigue siendo obligatoria para completar entregas.
 
-Cada persona accede a la información de los proyectos a los que pertenece. Los permisos determinan qué operaciones puede realizar dentro de ellos.
+El contexto general comprende hasta 30 actividades, 30 perfiles y 40 mensajes recientes. La actividad específica y las últimas indicaciones del líder conservan su contenido completo. Los enlaces externos de evidencias no se descargan automáticamente.
 
-### Tablero de actividades
+### Rendimiento y seguimiento
 
-El tablero organiza el trabajo en actividades pendientes, en progreso, bloqueadas y terminadas. Cada actividad incluye título, descripción, responsable, fecha de entrega, estimación de horas, criterios de aceptación y evidencias requeridas.
+La navegación reutiliza la identidad ya vinculada y evita consultar la API de Clerk y escribir los mismos datos en cada solicitud. La sesión y los permisos se siguen comprobando en cada operación. El correo se actualiza de forma periódica y se verifica de nuevo al aceptar una invitación.
 
-Las tarjetas muestran el avance y permiten abrir el detalle de una actividad. El líder puede crear y ajustar definiciones; el responsable o el líder puede comunicar avances, explicar bloqueos y preparar una entrega.
+Las consultas independientes se ejecutan en paralelo y las secciones muestran estados de carga. Mientras trabaja la SI, la interfaz consulta una respuesta pequeña de estado cada cuatro segundos, solo con la pestaña visible, y refresca el contenido cuando cambia ese estado. La recuperación de trabajos pendientes está separada del sondeo y los fallos requieren un reintento explícito.
 
-### Detalle de una actividad y evidencias
+Los modelos Gemini 4 compatibles usan razonamiento ligero para planes, asignaciones, resúmenes y ayuda con bloqueos. Las revisiones y auditorías conservan su configuración. Los límites de salida y la validación de las respuestas se mantienen. El tiempo final depende también del proveedor y del alojamiento.
 
-La página de una actividad reúne sus requisitos, progreso, responsable, fecha, horas estimadas, evidencias, revisiones, conversación e historial.
+## Desarrollo local
 
-Las evidencias pueden ser enlaces o archivos JPG, PNG, WebP, PDF y TXT, con un máximo de 10 MB por archivo. Los archivos se almacenan de forma privada y su consulta depende del acceso al proyecto.
+### Requisitos
 
-Al enviar una entrega, comienza un proceso de revisión: primero interviene la SI, después el líder y, cuando corresponde, el supervisor. Las observaciones permiten solicitar cambios y presentar una nueva versión. El proyecto conserva el historial de las revisiones.
+- Node.js **22.12.0 o posterior**.
+- **pnpm 11.25.0**, según `package.json`.
+- Una aplicación de Clerk y un proyecto de Supabase con la integración nativa de Clerk configurada.
 
-### Super Inteligencia
+Desde la raíz del repositorio:
 
-La SI utiliza Gemini para analizar el contexto disponible del proyecto y apoyar al equipo en distintas tareas:
+```powershell
+pnpm install --frozen-lockfile
+if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
+```
 
-- Proponer un plan de actividades a partir del objetivo y las indicaciones del líder.
-- Sugerir responsables, fechas u horas según las capacidades y la carga del equipo.
-- Elaborar resúmenes de avances, decisiones y bloqueos.
-- Identificar acuerdos en las conversaciones y proponer ajustes con referencia a sus mensajes de origen.
-- Recomendar acciones para atender un bloqueo.
-- Comparar las evidencias adjuntas con los requisitos de una entrega.
+Completa las variables de `.env.local` sin sustituir valores existentes que ya funcionen:
 
-Las actividades propuestas pueden revisarse y editarse antes de aprobarlas. Los cambios al plan requieren la aprobación del líder y las entregas mantienen la revisión humana correspondiente.
+| Variable | Uso |
+| --- | --- |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clave pública de Clerk. |
+| `CLERK_SECRET_KEY` | Clave de Clerk exclusiva del servidor. |
+| `NEXT_PUBLIC_SUPABASE_URL` | URL del proyecto Supabase. |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Clave pública de Supabase. |
+| `SUPABASE_SECRET_KEY` | Sincronización de identidades y limpieza de cuentas desde el servidor; también necesaria sin SI. |
+| `SI_API_KEY` | Credencial del proveedor para activar las funciones de SI. |
+| `SI_MODEL` | Modelo de Gemini; valor predeterminado: `gemini-4-hydrogen`. |
+| `CLERK_ISSUER_URL` | Emisor de la instancia de Clerk utilizada por el webhook. |
+| `CLERK_WEBHOOK_SIGNING_SECRET` | Verificación de los eventos enviados al webhook de Clerk. |
 
-Los resultados se conservan en el proyecto para consultarlos después. La disponibilidad y el tiempo de respuesta de estas funciones dependen de la conexión con el proveedor de SI.
+`.env.example` incluye las rutas de acceso `/sign-in` y registro `/sign-up` y sus destinos predeterminados. `.env.local` está excluido de Git; las claves secretas se utilizan únicamente en el servidor.
 
-### Conversaciones e historial
+### Base de datos y autenticación
 
-Fellowship incluye una conversación general por proyecto y conversaciones específicas por actividad. Estos espacios permiten compartir avances, preguntas y acuerdos junto al trabajo al que se refieren.
+Para una base nueva, aplica las **siete migraciones** de `supabase/migrations` en este orden. En una base existente, ejecuta únicamente las que falten:
 
-El historial muestra actualizaciones como creación y modificación de actividades, reportes de bloqueos, envío de evidencias, revisiones y aplicación de propuestas. El seguimiento de cambios ayuda a mantener las vistas actualizadas mientras participa el equipo.
+1. `202611280001_foundation.sql`
+2. `202611280002_project_team.sql`
+3. `202611280003_execution.sql`
+4. `202611280004_si.sql`
+5. `202611280005_account_deletion.sql`
+6. `20261129025702_clerk_auth.sql`
+7. `20261129041807_navigation_performance.sql`
 
-### Borrado de cuenta
+Supabase debe confiar en la misma instancia de Clerk que usa la aplicación, y sus tokens deben incluir `role: authenticated`. La configuración detallada está en [Clerk y Supabase](docs/clerk-setup.md). El archivo `config/clerk-supabase.json` contiene el ajuste del claim; `supabase/config.jsonc` declara la integración para el stack local.
 
-Desde **Mi perfil** existe una opción para borrar la cuenta mediante una confirmación explícita. El proceso elimina la cuenta y el perfil, junto con los proyectos donde esa persona sea el único integrante.
+Después inicia el servidor:
 
-En los proyectos compartidos se conservan las aportaciones y el historial sin el perfil de la persona eliminada. Sus actividades quedan sin responsable y, si era líder, el liderazgo pasa a otro integrante. Las aprobaciones de supervisor se mantienen cuando el proyecto las requiere.
+```powershell
+pnpm dev
+```
+
+Abre [http://localhost:3000](http://localhost:3000). Si ese puerto está ocupado, utiliza la URL que muestre la terminal.
+
+### Comprobaciones
+
+```powershell
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+Las pruebas cubren validación, permisos, aislamiento entre cuentas, invitaciones, identidades de Clerk, entregas, archivos, borrado de cuentas y respuestas de la SI. Parte de la suite ejecuta las migraciones en PostgreSQL local mediante PGlite. Las pruebas del proveedor usan respuestas simuladas y no realizan llamadas facturables.
+
+La comprobación conectada de registro, invitaciones, Storage, Realtime y webhooks se realiza con las cuentas y servicios configurados.
+
+## Despliegue en Render
+
+`render.yaml` define un servicio web Node.js. Configura sus variables de entorno con las claves de las instancias correspondientes de Clerk y Supabase; los valores de `.env.local` no se transfieren automáticamente a Render.
+
+Aplica las migraciones que falten y despliega el código correspondiente. Los cambios de claves públicas requieren una compilación nueva. Para un entorno de producción, configura también la instancia y el dominio de producción de Clerk y registra ese emisor en Supabase.
+
+Consulta [Desplegar en Render](docs/render-deploy.md) y [Configuración de SI](docs/si-setup.md).
+
+## Borrado de cuenta
+
+**Mi perfil** y **Cuenta** permiten solicitar el borrado mediante una confirmación explícita. Se eliminan la cuenta, el perfil y los proyectos donde esa persona sea la única integrante. En proyectos compartidos se conserva el historial sin su perfil, las actividades quedan sin responsable y el liderazgo se transfiere cuando corresponde.
+
+Si desaparece el último supervisor, el líder asume la aprobación final y las entregas pendientes que lo requerían vuelven a preparación para una nueva revisión. El webhook firmado `user.deleted`, en `/api/webhooks/clerk`, permite limpiar los datos cuando la cuenta se elimina directamente desde Clerk; requiere su endpoint y secreto configurados.
+
+## Tecnología y documentación
+
+La aplicación utiliza **Next.js 16**, **React 19**, **TypeScript**, **Clerk**, **Supabase** y **Zod**. PostgreSQL aplica las reglas de acceso y las operaciones transaccionales; Supabase Storage conserva las evidencias privadas y Realtime notifica cambios.
+
+- [Arquitectura](docs/architecture.md)
+- [Clerk y Supabase](docs/clerk-setup.md)
+- [Conexión de Supabase](docs/setup-supabase.md)
+- [Equipos e invitaciones](docs/team-setup.md)
+- [Ejecución y entregas](docs/execution-setup.md)
+- [Configuración de SI](docs/si-setup.md)
+- [Despliegue en Render](docs/render-deploy.md)
+
+Entre las mejoras pendientes están las notificaciones, la búsqueda y paginación de conversaciones y un trabajador dedicado si el volumen de SI lo requiere.
