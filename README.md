@@ -1,85 +1,90 @@
 # Fellowship · SI
 
-Plataforma de proyectos para equipos empresariales y académicos. Incluye perfiles, proyectos, equipos, tablero, evidencias privadas, conversaciones e historial con permisos por membresía.
+Fellowship es una plataforma web de gestión de proyectos para equipos empresariales y académicos. Reúne objetivos, personas, actividades, conversaciones y evidencias en un mismo espacio, con apoyo de la Super Inteligencia (SI) para planificar el trabajo y revisar las entregas.
 
-## Acceder a la plataforma
+Su propósito es resolver la falta de claridad sobre qué debe hacerse, quién es responsable y cómo se comprueba que un resultado cumple lo acordado. Para ello, transforma los objetivos de un proyecto en actividades con responsables, fechas, criterios de aceptación y evidencias requeridas.
 
-Fellowship se utiliza desde su **dirección HTTPS pública en Render**. Abre el enlace del servicio publicado y selecciona **Cuenta**.
+## Estado actual del registro
 
-### Cuenta existente
+**La creación de nuevas cuentas está temporalmente bloqueada por un problema con el servicio de Supabase, utilizado para la base de datos y la autenticación de la plataforma.**
 
-La cuenta `leokike.kong@gmail.com` ya está creada y su correo está confirmado.
+El problema identificado corresponde al límite de envío de correos de confirmación. Al alcanzarse ese límite, las personas no pueden completar normalmente el registro de una cuenta nueva. La incidencia afecta al proceso de registro y confirmación; las cuentas que ya están creadas y confirmadas pueden utilizar la opción **Iniciar sesión**.
 
-1. Introduce ese correo y la contraseña de la cuenta.
-2. Pulsa **Iniciar sesión**.
-3. Abre **Proyectos** para continuar o **Mi perfil** para consultar tus datos.
+## Descripción de la página
 
-Para esta cuenta no hace falta pulsar **Crear cuenta** ni **Reenviar confirmación**.
+### Inicio
 
-### Registrar otra cuenta
+La página principal presenta Fellowship, su propósito y su enfoque de trabajo: definir un resultado compartido, conectar las capacidades del equipo, construir con seguimiento y validar cada entrega. Incluye accesos a los proyectos, al perfil y a la cuenta.
 
-1. En la dirección pública, abre **Cuenta**.
-2. Escribe tu correo y una contraseña de al menos 8 caracteres.
-3. Pulsa **Crear cuenta**.
-4. Si se solicita confirmar el correo, abre el mensaje recibido y completa la confirmación. Después vuelve a la plataforma e inicia sesión.
+La plataforma está orientada a empresas, instituciones educativas y equipos multidisciplinarios que necesitan coordinar responsabilidades y mantener visibles sus avances.
 
-### Límite de correos de confirmación
+### Cuenta y acceso
 
-Si aparece un aviso de límite de correos o el error `over_email_send_rate_limit` (429), Supabase alcanzó su límite de envío de mensajes de confirmación. Este aviso no indica que se haya llenado el almacenamiento del servidor.
+La sección **Cuenta** reúne el inicio de sesión mediante correo y contraseña, la creación de cuentas y el reenvío de confirmaciones. Cuando una persona ya está autenticada, permite cerrar la sesión.
 
-- Si tu cuenta ya está confirmada, utiliza **Iniciar sesión**.
-- Si esperas una confirmación, revisa tu bandeja de entrada y correo no deseado. Evita solicitar repetidamente nuevos mensajes.
-- Para habilitar el envío de confirmaciones a los usuarios de la plataforma, el administrador debe configurar un [proveedor SMTP en Supabase](https://supabase.com/docs/guides/auth/auth-smtp) y revisar sus [límites de autenticación](https://supabase.com/docs/guides/auth/rate-limits).
+El registro contempla la verificación del correo electrónico. Esta comprobación también permite que las invitaciones de un proyecto se acepten con la cuenta a la que fueron dirigidas. La disponibilidad de nuevos registros está sujeta a la incidencia descrita anteriormente.
 
-## Configuración del servicio publicado
+### Perfil personal
 
-1. Configura en **Render → Environment** las variables `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
-2. En Supabase aplica las cinco migraciones de `supabase/migrations` en orden numérico. Cada migración se aplica una sola vez; la quinta habilita el borrado de cuentas.
-3. En **Supabase → Authentication → URL Configuration**, establece **Site URL** con la dirección HTTPS real de Render y configura las redirecciones según la [guía de confirmación de correo](docs/email-confirmation.md).
-4. Configura el proveedor SMTP para los mensajes de registro y confirmación.
-5. Publica los cambios en GitHub y despliega la versión actual en Render.
-6. Comprueba el acceso, el perfil y los proyectos desde la dirección pública.
+En **Mi perfil**, cada persona puede registrar su nombre, empresa o institución, formación académica, habilidades técnicas y personales y roles habituales.
 
-Las claves secretas se guardan únicamente en el servidor. Para usar un dominio propio, configura `APP_URL` con su origen HTTPS; Render proporciona su dirección mediante `RENDER_EXTERNAL_URL`.
+Esta información ayuda a conocer las capacidades del equipo y sirve como contexto para proponer una distribución del trabajo acorde con las habilidades y la carga visible de sus integrantes.
 
-## Comprobaciones
+### Proyectos
 
-```powershell
-pnpm test
-pnpm typecheck
-pnpm build
-```
+La sección **Proyectos** permite consultar los espacios a los que pertenece una persona y crear un proyecto con nombre, objetivo y contexto empresarial o académico.
 
-Las pruebas incluyen PostgreSQL temporal en memoria con PGlite. Ejecutan las migraciones reales y verifican las políticas, privilegios, invitaciones y reglas de aprobación. La identidad de Supabase se simula únicamente en esa base temporal; no se usan credenciales ni datos del proyecto remoto.
+Cada proyecto reúne su equipo, tablero de actividades, conversaciones, historial y herramientas de SI. La guía del líder muestra acciones según la situación del proyecto, como preparar el plan, revisar una propuesta, incorporar integrantes o atender un bloqueo.
 
-Comprueba persistencia creando una cuenta, guardando el perfil, creando un proyecto y recargando la página. Verifica el flujo con dos cuentas según `docs/architecture.md`. En una instancia de desarrollo puedes ejecutar `supabase/tests/access-control.sql` para comprobar las políticas originales; el script revierte sus datos al terminar.
+### Equipo y roles
 
-Para probar el equipo, sigue [la guía de invitaciones](docs/team-setup.md). Para activar el tablero y los entregables, sigue [la guía de ejecución](docs/execution-setup.md).
+El espacio de personas permite al líder generar invitaciones dirigidas a un correo electrónico y compartir sus enlaces. También puede consultar invitaciones pendientes, revocarlas y administrar los roles del equipo.
 
-## Alcance
+Los roles tienen responsabilidades distintas:
 
-Implementado: registro, acceso, cierre y renovación de sesión, perfil editable, listado y creación transaccional de proyectos. El líder genera invitaciones ligadas a un correo, puede revocarlas, cambia roles de integrante o supervisor y configura la aprobación final. Las operaciones generan eventos en la base. Las invitaciones se comparten manualmente; la aplicación no envía correos de invitación.
+- **Líder:** define actividades, incorpora personas, distribuye responsabilidades, aprueba propuestas de la SI y revisa las entregas.
+- **Supervisor:** realiza la aprobación final cuando el proyecto requiere esa intervención.
+- **Integrante:** participa en el proyecto, comunica avances y bloqueos y presenta evidencias de sus actividades.
 
-El líder crea, asigna y edita tareas con plazos, estimación de horas, criterios de aceptación y evidencias requeridas. El responsable o el líder reporta avances y bloqueos, adjunta enlaces o archivos y envía la entrega. Hay conversación general y por tarea, historial de eventos y actualización por Realtime. Los archivos JPG, PNG, WebP, PDF y TXT se guardan en un bucket privado, con un máximo de 10 MB por archivo.
+Cada persona accede a la información de los proyectos a los que pertenece. Los permisos determinan qué operaciones puede realizar dentro de ellos.
 
-Las entregas pasan por revisión de la SI, del líder y, cuando corresponde, del supervisor. La integración de SI utiliza Gemini de Google y se ejecuta en Render con solicitudes persistentes: planificación ajustable antes de aprobar, sugerencias de asignación, resúmenes, análisis de acuerdos, propuestas con mensajes de origen, recomendaciones de desbloqueo y revisión de archivos privados. Requiere configurar `SI_API_KEY`, `SI_MODEL` y `SUPABASE_SECRET_KEY` únicamente en el servidor. Sigue [la guía de activación de SI](docs/si-setup.md). Sin credenciales, las entregas permanecen pendientes y no se simulan aprobaciones.
+### Tablero de actividades
 
-Pendiente: solicitudes de permisos, transferencia manual de liderazgo, salida de integrantes, edición general del proyecto, paginación de conversaciones y notificaciones. La autenticación continúa con Supabase Auth.
+El tablero organiza el trabajo en actividades pendientes, en progreso, bloqueadas y terminadas. Cada actividad incluye título, descripción, responsable, fecha de entrega, estimación de horas, criterios de aceptación y evidencias requeridas.
 
-Consulta `docs/architecture.md` para estructura y comprobaciones de permisos.
+Las tarjetas muestran el avance y permiten abrir el detalle de una actividad. El líder puede crear y ajustar definiciones; el responsable o el líder puede comunicar avances, explicar bloqueos y preparar una entrega.
 
-## Recorrido del líder
+### Detalle de una actividad y evidencias
 
-El proyecto muestra una guía con el siguiente paso según el estado real: preparar actividades con SI, revisar su propuesta, incorporar personas, distribuir trabajo o atender revisiones y bloqueos. **Actividades con SI** recoge requisitos y dudas del líder antes de proponer el plan. **Añadir personas** abre la página del equipo y permite generar hasta 10 invitaciones por lote, con roles individuales y resultados separados. Estas mejoras utilizan las cuatro migraciones existentes; basta con desplegar el código actualizado.
+La página de una actividad reúne sus requisitos, progreso, responsable, fecha, horas estimadas, evidencias, revisiones, conversación e historial.
 
-## Publicar en Render
+Las evidencias pueden ser enlaces o archivos JPG, PNG, WebP, PDF y TXT, con un máximo de 10 MB por archivo. Los archivos se almacenan de forma privada y su consulta depende del acceso al proyecto.
 
-El repositorio incluye `render.yaml` y `.node-version`. Sigue [la guía de despliegue](docs/render-deploy.md) para crear el Web Service, configurar las dos variables de Supabase y actualizar la URL de autenticación. Los cambios deben estar subidos a GitHub antes del despliegue.
+Al enviar una entrega, comienza un proceso de revisión: primero interviene la SI, después el líder y, cuando corresponde, el supervisor. Las observaciones permiten solicitar cambios y presentar una nueva versión. El proyecto conserva el historial de las revisiones.
 
-## Borrar una cuenta
+### Super Inteligencia
 
-La opción está en **Mi perfil → Borrar cuenta** y exige escribir `BORRAR MI CUENTA`. Antes de usarla, aplica `supabase/migrations/202611280005_account_deletion.sql` después de las cuatro migraciones anteriores y despliega el código actualizado.
+La SI utiliza Gemini para analizar el contexto disponible del proyecto y apoyar al equipo en distintas tareas:
 
-El borrado elimina la cuenta de acceso, sus sesiones y el perfil. También elimina los proyectos donde esa persona sea el único integrante. Los proyectos compartidos y sus aportaciones se conservan; las referencias al perfil se retiran y las actividades quedan sin responsable. Si era líder, el liderazgo pasa a otro integrante, preferentemente uno que no sea supervisor. Los requisitos de aprobación de supervisor se mantienen: el nuevo líder deberá incorporar un supervisor si ya no queda ninguno.
+- Proponer un plan de actividades a partir del objetivo y las indicaciones del líder.
+- Sugerir responsables, fechas u horas según las capacidades y la carga del equipo.
+- Elaborar resúmenes de avances, decisiones y bloqueos.
+- Identificar acuerdos en las conversaciones y proponer ajustes con referencia a sus mensajes de origen.
+- Recomendar acciones para atender un bloqueo.
+- Comparar las evidencias adjuntas con los requisitos de una entrega.
 
-Los archivos compartidos conservan su contenido y su ruta, y su propiedad pasa al integrante que continúa. Los demás archivos de la cuenta se eliminan mediante la API de Storage; esto requiere `SUPABASE_SECRET_KEY` solo en el servidor. Si el borrado de archivos se interrumpe, la cuenta permanece activa y se puede reintentar; algunos archivos individuales pueden haberse retirado ya. No se elimina ninguna cuenta por instalar esta función ni por ejecutar las migraciones.
+Las actividades propuestas pueden revisarse y editarse antes de aprobarlas. Los cambios al plan requieren la aprobación del líder y las entregas mantienen la revisión humana correspondiente.
+
+Los resultados se conservan en el proyecto para consultarlos después. La disponibilidad y el tiempo de respuesta de estas funciones dependen de la conexión con el proveedor de SI.
+
+### Conversaciones e historial
+
+Fellowship incluye una conversación general por proyecto y conversaciones específicas por actividad. Estos espacios permiten compartir avances, preguntas y acuerdos junto al trabajo al que se refieren.
+
+El historial muestra actualizaciones como creación y modificación de actividades, reportes de bloqueos, envío de evidencias, revisiones y aplicación de propuestas. El seguimiento de cambios ayuda a mantener las vistas actualizadas mientras participa el equipo.
+
+### Borrado de cuenta
+
+Desde **Mi perfil** existe una opción para borrar la cuenta mediante una confirmación explícita. El proceso elimina la cuenta y el perfil, junto con los proyectos donde esa persona sea el único integrante.
+
+En los proyectos compartidos se conservan las aportaciones y el historial sin el perfil de la persona eliminada. Sus actividades quedan sin responsable y, si era líder, el liderazgo pasa a otro integrante. Las aprobaciones de supervisor se mantienen cuando el proyecto las requiere.
