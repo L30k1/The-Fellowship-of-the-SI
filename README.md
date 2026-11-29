@@ -10,6 +10,17 @@ Su propósito es resolver la falta de claridad sobre qué debe hacerse, quién e
 
 El problema identificado corresponde al límite de envío de correos de confirmación. Al alcanzarse ese límite, las personas no pueden completar normalmente el registro de una cuenta nueva. La incidencia afecta al proceso de registro y confirmación; las cuentas que ya están creadas y confirmadas pueden utilizar la opción **Iniciar sesión**.
 
+## Cuenta para acceder
+
+Para entrar a la plataforma, abre **Cuenta**, introduce los siguientes datos y pulsa **Iniciar sesión**:
+
+| Dato | Valor |
+| --- | --- |
+| Correo electrónico | `leokike.kong@gmail.com` |
+| Contraseña | `12345678` |
+
+Esta cuenta ya está creada y su correo está confirmado, por lo que no necesita un registro nuevo ni otro correo de confirmación.
+
 ## Descripción de la página
 
 ### Inicio
