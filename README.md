@@ -2,30 +2,45 @@
 
 Plataforma de proyectos para equipos empresariales y académicos. Incluye perfiles, proyectos, equipos, tablero, evidencias privadas, conversaciones e historial con permisos por membresía.
 
-## Iniciar en local
+## Acceder a la plataforma
 
-En este equipo puedes hacer doble clic en `iniciar.cmd`, o ejecutar `.\iniciar.cmd` desde PowerShell. El lanzador inicia Next.js directamente con Node.js del entorno local de Codex cuando está disponible, o con Node.js instalado en Windows. Requiere las dependencias ya instaladas y no modifica el PATH de Windows. Deja abierta la ventana mientras usas la aplicación. En otros equipos instala los requisitos siguientes.
+Fellowship se utiliza desde su **dirección HTTPS pública en Render**. Abre el enlace del servicio publicado y selecciona **Cuenta**.
 
-Requisitos: Node.js 22.12 o posterior, pnpm y un proyecto de Supabase.
+### Cuenta existente
 
-Si todavía no tienes uno, sigue [la guía de configuración](docs/setup-supabase.md).
+La cuenta `leokike.kong@gmail.com` ya está creada y su correo está confirmado.
 
-```powershell
-pnpm install
-Copy-Item .env.example .env.local
-```
+1. Introduce ese correo y la contraseña de la cuenta.
+2. Pulsa **Iniciar sesión**.
+3. Abre **Proyectos** para continuar o **Mi perfil** para consultar tus datos.
 
-Configura `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` en `.env.local` desde la configuración de Supabase. Nunca coloques una clave secreta o de servicio en variables `NEXT_PUBLIC_*`. No subas `.env.local` al repositorio.
+Para esta cuenta no hace falta pulsar **Crear cuenta** ni **Reenviar confirmación**.
 
-En un proyecto nuevo de Supabase aplica las cuatro migraciones de `supabase/migrations` en orden numérico desde SQL Editor. Si ya aplicaste las tres primeras, ejecuta únicamente `202611280004_si.sql`; conserva los datos existentes. Con la CLI también puedes usar `supabase db push` después de vincular el proyecto. Cada migración se aplica una sola vez.
+### Registrar otra cuenta
 
-En Supabase Auth configura Site URL como `http://localhost:3000` para desarrollo o la dirección HTTPS de Render para producción. Configura las redirecciones y la plantilla según [confirmación de correo](docs/email-confirmation.md).
+1. En la dirección pública, abre **Cuenta**.
+2. Escribe tu correo y una contraseña de al menos 8 caracteres.
+3. Pulsa **Crear cuenta**.
+4. Si se solicita confirmar el correo, abre el mensaje recibido y completa la confirmación. Después vuelve a la plataforma e inicia sesión.
 
-```powershell
-pnpm dev
-```
+### Límite de correos de confirmación
 
-Abre http://localhost:3000. Sin variables se muestra la portada y un aviso de configuración; no se habilita el acceso ni se guardan datos ficticios.
+Si aparece un aviso de límite de correos o el error `over_email_send_rate_limit` (429), Supabase alcanzó su límite de envío de mensajes de confirmación. Este aviso no indica que se haya llenado el almacenamiento del servidor.
+
+- Si tu cuenta ya está confirmada, utiliza **Iniciar sesión**.
+- Si esperas una confirmación, revisa tu bandeja de entrada y correo no deseado. Evita solicitar repetidamente nuevos mensajes.
+- Para habilitar el envío de confirmaciones a los usuarios de la plataforma, el administrador debe configurar un [proveedor SMTP en Supabase](https://supabase.com/docs/guides/auth/auth-smtp) y revisar sus [límites de autenticación](https://supabase.com/docs/guides/auth/rate-limits).
+
+## Configuración del servicio publicado
+
+1. Configura en **Render → Environment** las variables `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+2. En Supabase aplica las cinco migraciones de `supabase/migrations` en orden numérico. Cada migración se aplica una sola vez; la quinta habilita el borrado de cuentas.
+3. En **Supabase → Authentication → URL Configuration**, establece **Site URL** con la dirección HTTPS real de Render y configura las redirecciones según la [guía de confirmación de correo](docs/email-confirmation.md).
+4. Configura el proveedor SMTP para los mensajes de registro y confirmación.
+5. Publica los cambios en GitHub y despliega la versión actual en Render.
+6. Comprueba el acceso, el perfil y los proyectos desde la dirección pública.
+
+Las claves secretas se guardan únicamente en el servidor. Para usar un dominio propio, configura `APP_URL` con su origen HTTPS; Render proporciona su dirección mediante `RENDER_EXTERNAL_URL`.
 
 ## Comprobaciones
 
@@ -49,7 +64,7 @@ El líder crea, asigna y edita tareas con plazos, estimación de horas, criterio
 
 Las entregas pasan por revisión de la SI, del líder y, cuando corresponde, del supervisor. La integración de SI utiliza Gemini de Google y se ejecuta en Render con solicitudes persistentes: planificación ajustable antes de aprobar, sugerencias de asignación, resúmenes, análisis de acuerdos, propuestas con mensajes de origen, recomendaciones de desbloqueo y revisión de archivos privados. Requiere configurar `SI_API_KEY`, `SI_MODEL` y `SUPABASE_SECRET_KEY` únicamente en el servidor. Sigue [la guía de activación de SI](docs/si-setup.md). Sin credenciales, las entregas permanecen pendientes y no se simulan aprobaciones.
 
-Pendiente: probar la primera llamada real con las credenciales del proyecto, solicitudes de permisos, transferencia de liderazgo, salida de integrantes, edición general del proyecto, paginación de conversaciones y notificaciones. La autenticación continúa con Supabase Auth.
+Pendiente: solicitudes de permisos, transferencia manual de liderazgo, salida de integrantes, edición general del proyecto, paginación de conversaciones y notificaciones. La autenticación continúa con Supabase Auth.
 
 Consulta `docs/architecture.md` para estructura y comprobaciones de permisos.
 
