@@ -24,23 +24,23 @@ async function loadContext(client: SupabaseClient, job: Job) {
   if (project.error || members.error || tasks.error || messages.error) throw new Error("SI_CONTEXT_ERROR");
   const memberRows = members.data ?? [];
   const leader = memberRows.find(member => member.role === "leader");
-  const [profiles, leaderBrief] = await Promise.all([
+  const cachedTask = job.task_id ? tasks.data?.find(item => item.id === job.task_id) : null;
+  const [profiles, leaderBrief, taskResult, evidence] = await Promise.all([
     client.from("profiles").select("id,full_name,skills,education,usual_roles").in("id", memberRows.map(member => member.user_id)),
     leader ? client.from("project_messages").select("id,body,created_at").eq("project_id", job.project_id).eq("author_id", leader.user_id)
       .is("task_id", null).like("body", `${leaderBriefPrefix}%`).order("created_at", { ascending: false }).limit(1).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
+    job.task_id && !cachedTask
+      ? client.from("tasks").select("*").eq("id", job.task_id).eq("project_id", job.project_id).single()
+      : Promise.resolve({ data: cachedTask ?? null, error: null }),
+    // The claimed job's composite foreign key ties this task to its project.
+    job.task_id ? client.from("task_evidence").select("id,label,url,storage_path,file_name")
+      .eq("task_id", job.task_id).order("created_at", { ascending: false }).limit(10) : Promise.resolve({ data: [], error: null }),
   ]);
-  if (profiles.error || leaderBrief.error) throw new Error("SI_CONTEXT_ERROR");
-  let task = job.task_id ? tasks.data?.find(item => item.id === job.task_id) : null;
-  if (job.task_id && !task) {
-    const result = await client.from("tasks").select("*").eq("id", job.task_id).eq("project_id", job.project_id).single();
-    if (result.error) throw new Error("SI_CONTEXT_ERROR");
-    task = result.data;
-  }
+  if (profiles.error || leaderBrief.error || taskResult.error || evidence.error) throw new Error("SI_CONTEXT_ERROR");
+  const task = taskResult.data;
   if (job.kind === "review" && (!task || task.revision !== job.task_revision || task.review_state !== "si_pending")) throw new Error("TASK_CHANGED");
   if (job.kind === "unblock" && (!task || task.status !== "blocked")) throw new Error("TASK_NOT_BLOCKED");
-  const evidence = task ? await client.from("task_evidence").select("id,label,url,storage_path,file_name").eq("task_id", task.id).order("created_at", { ascending: false }).limit(10) : { data: [], error: null };
-  if (evidence.error) throw new Error("SI_CONTEXT_ERROR");
   const manifest: SIManifest = {
     task_revisions: Object.fromEntries((tasks.data ?? []).map(item => [item.id, item.revision])),
     message_ids: [...new Set([...(messages.data ?? []).map(message => message.id), ...(leaderBrief.data ? [leaderBrief.data.id] : [])])], member_ids: memberRows.map(member => member.user_id),

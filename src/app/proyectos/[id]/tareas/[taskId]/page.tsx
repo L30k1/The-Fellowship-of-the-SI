@@ -20,7 +20,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
   const { client, user } = await requireUser();
   const [{ data: membership }, detail] = await Promise.all([
     client.from("project_members").select("role").eq("project_id", id).eq("user_id", user.id).maybeSingle(),
-    getTaskDetail(id, taskId),
+    getTaskDetail(id, taskId, view === "entrega"),
   ]);
   if (!membership || !detail) notFound();
   const { task, evidence, reviews } = detail;

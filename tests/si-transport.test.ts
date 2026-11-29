@@ -12,13 +12,13 @@ const empty = (): SIOutput => ({ summary: "Resumen comprobable del contexto disp
 const review = (): SIOutput => ({ ...empty(), review: { approved: true, notes: "Se verifican los requisitos con el documento adjunto.", checks: [{ requirement: "Documento con resultados verificables", outcome: "met", evidence_ids: [evidenceId] }] } });
 const response = (output: unknown) => new Response(JSON.stringify({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(output) }] } }], usageMetadata: { totalTokenCount: 123 } }));
 
-test("los planes de Gemini 4 reducen razonamiento sin recortar el presupuesto ni afectar revisiones u otros modelos", async () => {
-  for (const [model, kind, fast] of [["gemini-4-hydrogen", "plan", true], ["gemini-4-neon", "plan", true], ["gemini-2.5-flash", "plan", false], ["gemini-4-hydrogen", "review", false]] as const) {
+test("Gemini 4 usa razonamiento ligero en planes, asignaciones y resúmenes, sin cambiar revisiones ni auditorías", async () => {
+  for (const [model, kind, fast] of [["gemini-4-hydrogen", "plan", true], ["gemini-4-neon", "plan", true], ["gemini-2.5-flash", "plan", false], ["gemini-4-hydrogen", "review", false], ["gemini-4-hydrogen", "assign", true], ["gemini-4-hydrogen", "summary", true], ["gemini-4-hydrogen", "unblock", true], ["gemini-4-hydrogen", "audit", false]] as const) {
     await requestSI({ apiKey: "test", model, kind, context: {}, manifest, inspectedEvidence: [evidenceId],
       fetcher: (async (_url, init) => {
         const body = JSON.parse(String(init?.body));
         assert.deepEqual(body.generationConfig.thinkingConfig, fast ? { thinkingLevel: "LOW" } : undefined);
-        assert.equal(body.generationConfig.maxOutputTokens, kind === "plan" ? 8000 : 4500);
+        assert.equal(body.generationConfig.maxOutputTokens, kind === "plan" ? 8000 : ["summary", "unblock"].includes(kind) ? 2500 : 4500);
         if (kind === "plan") assert.match(body.systemInstruction.parts[0].text, /plan conciso/);
         return response(kind === "review" ? review() : empty());
       }) as typeof fetch,

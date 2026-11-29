@@ -78,3 +78,20 @@ export async function resumeSI(projectId: string, runId: string) {
   if (run.status === "failed") await client.rpc("retry_si_run", { target_run: run.id });
   scheduleSIRun(client, run.id);
 }
+
+// Recovery is separate from status polling, so reads do not restart work and
+// the client does not queue a Server Action for every run every few seconds.
+export async function resumePendingSI(projectId: string, runIds: string[]) {
+  const ids = z.array(z.uuid()).min(1).max(3).safeParse(runIds);
+  if (!isSIConfigured() || !z.uuid().safeParse(projectId).success || !ids.success) return;
+  const { client, user } = await requireUser();
+  const [runs, membership] = await Promise.all([
+    client.from("si_runs").select("id,requested_by,status,attempts,updated_at").eq("project_id", projectId).in("id", ids.data),
+    client.from("project_members").select("role").eq("project_id", projectId).eq("user_id", user.id).maybeSingle(),
+  ]);
+  if (runs.error || membership.error || !membership.data) return;
+  for (const run of runs.data ?? []) {
+    if (run.requested_by !== user.id && membership.data.role !== "leader") continue;
+    if ((run.status === "queued" && run.attempts < 3) || (run.status === "running" && Date.now() - Date.parse(run.updated_at) >= 5 * 60 * 1000)) scheduleSIRun(client, run.id);
+  }
+}

@@ -11,8 +11,12 @@ export type TeamInvitation = {
 
 export const getProjectTeam = cache(async function getProjectTeam(projectId: string, viewerRole: ProjectRole) {
   const { client } = await requireUser();
-  const { data: memberships, error } = await client.from("project_members")
-    .select("user_id,role").eq("project_id", projectId).order("joined_at");
+  const [membershipResult, invitationResult] = await Promise.all([
+    client.from("project_members").select("user_id,role").eq("project_id", projectId).order("joined_at"),
+    client.from("project_invitations").select("id,email,role,expires_at,accepted_at,revoked_at").eq("project_id", projectId)
+      .is("accepted_at", null).is("revoked_at", null).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }),
+  ]);
+  const { data: memberships, error } = membershipResult;
   if (error) throw new Error("No se pudo cargar el equipo.");
   const rows = (memberships ?? []) as { user_id: string; role: ProjectRole }[];
   const { data: profiles, error: profileError } = await client.from("profiles")
@@ -22,12 +26,7 @@ export const getProjectTeam = cache(async function getProjectTeam(projectId: str
     const profile = profiles?.find(item => item.id === row.user_id);
     return { ...row, name: profile?.full_name ?? "Perfil pendiente", skills: profile?.skills ?? [] };
   });
-  // También permite detectar si falta la migración para los integrantes.
-  const query = client.from("project_invitations")
-    .select("id,email,role,expires_at,accepted_at,revoked_at").eq("project_id", projectId)
-    .is("accepted_at", null).is("revoked_at", null).gt("expires_at", new Date().toISOString())
-    .order("created_at", { ascending: false });
-  const { data: invitations, error: invitationError } = await query;
+  const { data: invitations, error: invitationError } = invitationResult;
   if (invitationError && !["PGRST205", "42P01"].includes(invitationError.code)) {
     throw new Error("No se pudieron cargar las invitaciones.");
   }

@@ -23,15 +23,15 @@ export const getTaskBoard = cache(async function getTaskBoard(projectId: string)
   return { tasks: (data ?? []) as Task[], needsMigration: false };
 });
 
-export async function getTaskDetail(projectId: string, taskId: string) {
+export async function getTaskDetail(projectId: string, taskId: string, includeDelivery = true) {
   const { client } = await requireUser();
   const { data, error } = await client.from("tasks").select("*").eq("project_id", projectId).eq("id", taskId).maybeSingle();
   if (error) throw new Error("No se pudo consultar la tarea.");
   if (!data) return null;
-  const [evidence, reviews] = await Promise.all([
+  const [evidence, reviews] = includeDelivery ? await Promise.all([
     client.from("task_evidence").select("id,label,url,storage_path,file_name,created_at").eq("task_id", taskId).order("created_at", { ascending: false }),
     client.from("task_reviews").select("id,stage,actor_id,approved,notes,task_revision,created_at").eq("task_id", taskId).order("created_at", { ascending: false }),
-  ]);
+  ]) : [{ data: [], error: null }, { data: [], error: null }];
   if (evidence.error || reviews.error) throw new Error("No se pudieron cargar los entregables.");
   return { task: data as Task, evidence: (evidence.data ?? []) as Evidence[], reviews: (reviews.data ?? []) as TaskReview[] };
 }

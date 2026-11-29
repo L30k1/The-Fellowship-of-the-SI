@@ -15,7 +15,7 @@ export async function SIPanel({ projectId, taskId = null, role, viewerId, taskSt
   const [{ runs, sources, needsMigration }, { members }] = await Promise.all([getSIRuns(projectId, taskId), getProjectTeam(projectId, role)]);
   const ready = isSIConfigured();
   const leader = role === "leader";
-  const active = runs.filter(run => run.status === "running" || (run.status === "queued" && run.attempts < 3)).map(run => run.id);
+  const active = runs.filter(run => run.status === "running" || (run.status === "queued" && run.attempts < 3)).map(run => ({ id: run.id, status: run.status }));
   const statuses = { queued: "En espera", running: "Analizando", completed: "Resultado disponible", failed: "Requiere atención", applied: "Aplicada al proyecto" };
   const changedFieldLabels: Record<string, string> = { title: "Título", description: "Descripción", acceptance_criteria: "Criterios", evidence_requirements: "Evidencias", assignee_id: "Responsable", due_date: "Entrega", estimated_hours: "Horas" };
   function sourceLinks(ids: string[]) {
@@ -40,7 +40,7 @@ export async function SIPanel({ projectId, taskId = null, role, viewerId, taskSt
       </div>
       {!taskId && leader && <details className="disclosure"><summary>Volver a proponer un plan con las indicaciones guardadas</summary><SIRequest projectId={projectId} kind="plan" label="Solicitar otra propuesta de actividades" disabled={!ready} /></details>}
       <p className="muted">Contexto reciente: hasta 30 actividades y 40 mensajes. Cada solicitud puede consumir recursos de la API. Aquí se conservan el plan pendiente de revisión, las propuestas recientes y las últimas solicitudes.</p>
-      {ready && <SIPoll projectId={projectId} activeIds={active} />}
+      {ready && <SIPoll projectId={projectId} activeRuns={active} />}
       <div className="si-results">{runs.map(run => <details className="si-result disclosure" id={`si-run-${run.id}`} key={run.id} open={runs[0]?.id === run.id}>
         <summary>{siKindLabels[run.kind]} · {statuses[run.status]}</summary>
         <p className="muted">{new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" }).format(new Date(run.created_at))}</p>

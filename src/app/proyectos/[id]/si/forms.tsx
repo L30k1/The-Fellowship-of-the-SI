@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useSI, resumeSI } from "./actions";
+import { useSI, resumeSI, resumePendingSI } from "./actions";
 import type { SIKind, SIState, SIDraftTask } from "@/modules/si/schemas";
 import type { TeamMember } from "@/modules/team/data";
 
@@ -11,33 +11,54 @@ export function SIRequest({ projectId, taskId = null, kind, label, disabled }: {
   return <form action={action} className="si-request"><input type="hidden" name="operation" value="request" /><input type="hidden" name="kind" value={kind} /><button disabled={disabled || pending}>{pending ? "Solicitando…" : label}</button>{state.error && <p role="alert" className="form-error">{state.error}</p>}{state.message && <p role="status" className="form-success">{state.message}</p>}</form>;
 }
 
-export function SIPoll({ projectId, activeIds }: { projectId: string; activeIds: string[] }) {
+export function SIPoll({ projectId, activeRuns }: { projectId: string; activeRuns: { id: string; status: string }[] }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
-  const key = activeIds.join(",");
+  const [connectionError, setConnectionError] = useState(false);
+  const key = activeRuns.slice(0, 3).map(run => `${run.id}:${run.status}`).sort().join(",");
   useEffect(() => {
     if (!key) return;
-    const ids = key.split(",").slice(0, 3);
-    let inFlight = false;
+    const ids = key.split(",").map(run => run.split(":")[0]);
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
     let cancelled = false;
-    const resume = () => {
-      if (inFlight || cancelled) return;
+    let inFlight = false;
+    let recovering = false;
+    let lastRecovery = 0;
+    let fingerprint = key;
+    const poll = async () => {
+      if (inFlight || cancelled || document.visibilityState !== "visible") return;
       inFlight = true;
-      startTransition(async () => {
-        try {
-          for (const id of ids) {
-            if (cancelled) return;
-            await resumeSI(projectId, id);
-          }
-          if (!cancelled) router.refresh();
-        } finally { inFlight = false; }
-      });
+      try {
+        const query = new URLSearchParams();
+        ids.forEach(id => query.append("run", id));
+        const response = await fetch(`/api/proyectos/${projectId}/si/estado?${query}`, { cache: "no-store", signal: controller.signal });
+        if (!response.ok) throw new Error("STATUS_UNAVAILABLE");
+        const { runs } = await response.json() as { runs: { id: string; status: string }[] };
+        if (cancelled) return;
+        setConnectionError(false);
+        const next = runs.map(run => `${run.id}:${run.status}`).sort().join(",");
+        if (next !== fingerprint) { fingerprint = next; startTransition(() => router.refresh()); }
+        if (!recovering && Date.now() - lastRecovery >= 30000 && runs.some(run => ["queued", "running"].includes(run.status))) {
+          recovering = true; lastRecovery = Date.now();
+          void resumePendingSI(projectId, ids).catch(() => {}).finally(() => { recovering = false; });
+        }
+      } catch {
+        if (!cancelled) setConnectionError(true);
+      } finally {
+        inFlight = false;
+        if (!cancelled) { clearTimeout(timer); timer = setTimeout(() => { void poll(); }, 4000); }
+      }
     };
-    resume();
-    const timer = setInterval(resume, 3000);
-    return () => { cancelled = true; clearInterval(timer); };
+    const visible = () => {
+      if (document.visibilityState === "visible") { clearTimeout(timer); void poll(); }
+      else clearTimeout(timer);
+    };
+    document.addEventListener("visibilitychange", visible);
+    void poll();
+    return () => { cancelled = true; controller.abort(); clearTimeout(timer); document.removeEventListener("visibilitychange", visible); };
   }, [key, projectId, router]);
-  return null;
+  return connectionError ? <p className="muted" role="status">No pudimos actualizar el estado. Volveremos a intentarlo automáticamente.</p> : null;
 }
 
 export function SIRetry({ projectId, runId }: { projectId: string; runId: string }) {

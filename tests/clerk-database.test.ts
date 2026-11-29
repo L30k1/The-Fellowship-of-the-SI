@@ -54,6 +54,22 @@ test("Clerk conserva aislamiento, invitaciones, archivos y revocación en Postgr
     assert.equal((await db.query<{ id: string | null }>("select public.current_app_user_id() as id")).rows[0].id, null);
     await assert.rejects(db.query("select public.create_project('Ataque','Objetivo suficientemente largo.','business')"));
   });
+  await t.test("la identidad ligera solo devuelve la cuenta del token y detecta datos antiguos", async () => {
+    await actor("user_leader");
+    const current = () => db.query<{ id: string; email: string | null; needs_refresh: boolean }>("select * from public.get_app_session_identity()");
+    assert.deepEqual((await current()).rows, [{ id: leader, email: "leader@example.test", needs_refresh: false }]);
+    await db.exec("reset role");
+    await db.query("update public.app_users set clerk_synced_at=now()-interval '10 minutes' where id=$1", [leader]);
+    await actor("user_leader");
+    assert.equal((await current()).rows[0].needs_refresh, true);
+    await sync("user_leader", "leader@example.test");
+    await actor("user_leader");
+    assert.equal((await current()).rows[0].needs_refresh, false);
+    await actor("user_missing");
+    assert.deepEqual((await current()).rows, []);
+    await actor("user_leader", "https://wrong.clerk.accounts.dev");
+    assert.deepEqual((await current()).rows, []);
+  });
   await t.test("los roles e invitaciones siguen usando correo verificado y RLS", async () => {
     await actor("user_leader");
     project = (await db.query<{ id: string }>("select public.create_project('Proyecto Clerk','Entregar un resultado verificable en equipo.','business') as id")).rows[0].id;
@@ -63,6 +79,11 @@ test("Clerk conserva aislamiento, invitaciones, archivos y revocación en Postgr
     await sync("user_member", null);
     await actor("user_member");
     await assert.rejects(db.query("select public.accept_project_invitation($1)", [token]), /EMAIL_CONFIRMATION_REQUIRED/);
+    await sync("user_member", "member@example.test");
+    await db.exec("reset role");
+    await db.query("update public.app_users set clerk_synced_at=now()-interval '2 minutes' where id=$1", [member]);
+    await actor("user_member");
+    await assert.rejects(db.query("select public.accept_project_invitation($1)", [token]), /IDENTITY_REFRESH_REQUIRED/);
     await sync("user_member", "member@example.test");
     await actor("user_member");
     await db.query("select public.accept_project_invitation($1)", [token]);
@@ -99,6 +120,7 @@ test("Clerk conserva aislamiento, invitaciones, archivos y revocación en Postgr
     await db.query("select public.delete_clerk_user('user_supervisor',$1)", [issuer]);
     await assert.rejects(sync("user_supervisor", "supervisor@example.test"), /ACCOUNT_DELETED/);
     await actor("user_supervisor");
+    assert.deepEqual((await db.query("select * from public.get_app_session_identity()")).rows, []);
     assert.equal((await db.query("select id from public.projects")).rows.length, 0);
     await actor("user_leader");
     assert.equal((await db.query<{ mode: string }>("select final_approval as mode from public.projects where id=$1", [project])).rows[0].mode, "leader");

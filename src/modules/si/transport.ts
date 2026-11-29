@@ -41,7 +41,7 @@ export async function requestSI(options: {
   const planInstructions = options.kind === "plan"
     ? "\nPrepara un plan conciso: normalmente 3 a 8 actividades, salvo que el objetivo o el líder requieran otro desglose (máximo 15). Usa una o dos frases por campo y evita repetir el objetivo en cada tarea. Conserva criterios verificables, evidencias y justificaciones específicas. No añadas decisiones si no hay acuerdos explícitos que citar."
     : "";
-  const fastPlan = options.kind === "plan" && /^gemini-4-(?:hydrogen|carbon|argon|neon)(?:-|$)/.test(options.model);
+  const lowLatency = ["plan", "assign", "summary", "unblock"].includes(options.kind) && /^gemini-4-(?:hydrogen|carbon|argon|neon)(?:-|$)/.test(options.model);
   const parts = [{ text: JSON.stringify({ kind: options.kind, context: options.context }) }, ...(options.attachments ?? []).map(geminiPart)];
   let response: Response;
   try {
@@ -53,7 +53,7 @@ export async function requestSI(options: {
         generationConfig: {
           maxOutputTokens: options.kind === "plan" ? 8000 : options.kind === "summary" || options.kind === "unblock" ? 2500 : 4500,
           responseMimeType: "application/json",
-          ...(fastPlan ? { thinkingConfig: { thinkingLevel: "LOW" } } : {}),
+          ...(lowLatency ? { thinkingConfig: { thinkingLevel: "LOW" } } : {}),
         },
       }),
       signal: AbortSignal.timeout(60000),

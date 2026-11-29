@@ -35,6 +35,7 @@ export function teamError(message: string, code?: string) {
     ALREADY_MEMBER: "Esta cuenta ya pertenece al proyecto.",
     INVITATION_PENDING: "Ya existe una invitación pendiente para ese correo. Revócala si necesitas generar otro enlace.",
     INVITATION_UNAVAILABLE: "La invitación no está disponible para esta cuenta. Comprueba el correo, la vigencia del enlace o pide una invitación nueva al líder.",
+    IDENTITY_REFRESH_REQUIRED: "Actualiza tu sesión y vuelve a aceptar la invitación.",
     EMAIL_CONFIRMATION_REQUIRED: "Confirma el correo de tu cuenta antes de aceptar la invitación.",
     MEMBER_ROLE_LOCKED: "El rol del líder no puede cambiarse desde esta opción.",
     SUPERVISOR_REQUIRED: "Debe haber al menos un supervisor en el equipo para mantener esa aprobación final.",

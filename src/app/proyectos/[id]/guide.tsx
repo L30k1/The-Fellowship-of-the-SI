@@ -3,13 +3,12 @@ import { getProjectTeam } from "@/modules/team/data";
 import { getTaskBoard } from "@/modules/tasks/data";
 import { leaderNextStep } from "@/modules/projects/guidance";
 import type { ProjectRole } from "@/modules/projects/rules";
-import { getSIRuns } from "@/modules/si/data";
+import { getPendingSIPlan } from "@/modules/si/data";
 
 export async function ProjectGuide({ projectId, viewerId, role }: { projectId: string; viewerId: string; role: ProjectRole }) {
-  const [{ members, invitations }, { tasks }, { runs }] = await Promise.all([getProjectTeam(projectId, role), getTaskBoard(projectId), getSIRuns(projectId, null)]);
+  const [{ members, invitations }, { tasks }, plan] = await Promise.all([getProjectTeam(projectId, role), getTaskBoard(projectId), getPendingSIPlan(projectId)]);
   const leader = role === "leader";
-  const plan = runs.find(run => run.kind === "plan" && ["queued", "running", "completed"].includes(run.status));
-  const next = leaderNextStep({ projectId, leaderId: viewerId, memberCount: members.length, pendingInvites: invitations.length, tasks, plan: plan ? { id: plan.id, status: plan.status, taskCount: plan.result?.tasks.length ?? 0 } : undefined });
+  const next = leaderNextStep({ projectId, leaderId: viewerId, memberCount: members.length, pendingInvites: invitations.length, tasks, plan });
   const missingSkills = members.filter(member => !member.skills.length).length;
   return <section className="project-guide" id="guia-del-proyecto" aria-label={leader ? "Guía del líder" : "Tu participación en el proyecto"}>
     <div className="guide-main"><p className="eyebrow">{leader ? "GUÍA DEL LÍDER" : "TRABAJO COMPARTIDO"}</p><h2>{leader ? next.title : "Tu equipo y tus actividades en un mismo espacio"}</h2>
