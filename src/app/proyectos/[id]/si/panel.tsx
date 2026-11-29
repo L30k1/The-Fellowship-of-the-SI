@@ -22,7 +22,7 @@ export async function SIPanel({ projectId, taskId = null, role, viewerId, taskSt
     return <details className="si-sources"><summary>Ver mensajes de origen</summary><ul>{ids.map(id => {
       const source = sources.find(message => message.id === id);
       if (!source) return null;
-      return <li key={id}><Link className="text-link" href={`${source.task_id ? `/proyectos/${projectId}/tareas/${source.task_id}` : `/proyectos/${projectId}`}#message-${id}`}>{source.body.slice(0, 160)}{source.body.length > 160 ? "…" : ""}</Link></li>;
+      return <li key={id}><Link className="text-link" href={`${source.task_id ? `/proyectos/${projectId}/tareas/${source.task_id}?vista=conversacion` : `/proyectos/${projectId}/conversacion`}#message-${id}`}>{source.body.slice(0, 160)}{source.body.length > 160 ? "…" : ""}</Link></li>;
     })}</ul></details>;
   }
   return <section className="si-panel panel" id={taskId ? "si-actividad" : "plan-con-si"} aria-label={taskId ? "SI de la actividad" : "SI del proyecto"}>

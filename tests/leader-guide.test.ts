@@ -8,12 +8,12 @@ const base = { projectId: "project", leaderId: "leader", memberCount: 1, pending
 const task: GuideTask = { id: "task", assignee_id: "leader", status: "pending", review_state: "working" };
 
 test("el líder pasa de definir actividades a revisar el plan y añadir personas", () => {
-  assert.equal(leaderNextStep(base).href, "#plan-con-si");
-  assert.equal(leaderNextStep({ ...base, plan: { id: "plan", status: "completed", taskCount: 3 } }).href, "#si-run-plan");
+  assert.equal(leaderNextStep(base).href, "/proyectos/project/si#plan-con-si");
+  assert.equal(leaderNextStep({ ...base, plan: { id: "plan", status: "completed", taskCount: 3 } }).href, "/proyectos/project/si#si-run-plan");
   assert.match(leaderNextStep({ ...base, plan: { id: "plan", status: "completed", taskCount: 0 } }).title, /aclaraciones/);
   assert.equal(leaderNextStep({ ...base, tasks: [task] }).href, "/proyectos/project/equipo");
   assert.match(leaderNextStep({ ...base, tasks: [task], pendingInvites: 2 }).body, /2 invitaciones pendientes/);
-  assert.equal(leaderNextStep({ ...base, tasks: [task], memberCount: 2 }).href, "#asignaciones-si");
+  assert.equal(leaderNextStep({ ...base, tasks: [task], memberCount: 2 }).href, "/proyectos/project/si#asignaciones-si");
 });
 
 test("las revisiones y bloqueos tienen prioridad sobre distribuir trabajo", () => {

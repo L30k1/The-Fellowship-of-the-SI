@@ -11,7 +11,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="es"><body><ClerkProvider localization={esMX} signInUrl="/sign-in" signUpUrl="/sign-up" signInFallbackRedirectUrl="/proyectos" signUpFallbackRedirectUrl="/perfil">
+    <a className="skip-link" href="#contenido-principal">Saltar al contenido</a>
     <header className="topbar"><Link href="/" className="brand"><span className="brand-icon">F</span>Fellowship<span className="brand-tag">SI</span></Link><nav aria-label="Navegación principal"><Link href="/proyectos">Proyectos</Link><Link href="/perfil">Mi perfil</Link><Link href="/acceso">Cuenta</Link></nav></header>
-    <main>{children}</main><footer>Fellowship · Un objetivo compartido. Cada avance cuenta.</footer>
+    <main id="contenido-principal">{children}</main><footer>Fellowship · Un objetivo compartido. Cada avance cuenta.</footer>
   </ClerkProvider></body></html>;
 }

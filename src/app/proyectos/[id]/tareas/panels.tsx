@@ -5,7 +5,6 @@ import { getProjectTeam, type TeamMember } from "@/modules/team/data";
 import type { ProjectRole } from "@/modules/projects/rules";
 import { TaskFields } from "./fields";
 import { TaskForm, MessageForm } from "./forms";
-import { LiveProject } from "../live";
 
 export function formatDate(value: string, withTime = false) {
   return new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", ...(withTime ? { timeStyle: "short" as const } : {}), timeZone: "America/Mexico_City" }).format(new Date(withTime ? value : `${value}T12:00:00Z`));
@@ -16,7 +15,7 @@ export async function ExecutionPanel({ projectId, role }: { projectId: string; r
   if (needsMigration) return <div className="notice"><strong>Activa el tablero y las entregas</strong><p>Aplica la migración <code>202611280003_execution.sql</code> en Supabase. Después podrás crear tareas, adjuntar evidencias y conversar con el equipo.</p></div>;
   const done = tasks.filter(task => task.status === "done").length;
   return <section className="execution-section" id="tablero" aria-labelledby="board-title">
-    <div className="section-heading"><div><p className="eyebrow">DEL PLAN A LA ENTREGA</p><h2 id="board-title">Tablero del proyecto</h2><p className="muted">{done} de {tasks.length} actividades terminadas</p></div><LiveProject projectId={projectId} /></div>
+    <div className="section-heading"><div><p className="eyebrow">DEL PLAN A LA ENTREGA</p><h2 id="board-title">Tablero del proyecto</h2><p className="muted">{done} de {tasks.length} actividades terminadas</p></div></div>
     {role === "leader" && <details className="panel disclosure"><summary>Crear una actividad</summary><TaskForm projectId={projectId} buttonLabel="Crear actividad"><input type="hidden" name="operation" value="create" /><TaskFields members={members} /></TaskForm></details>}
     <div className="board">{(Object.keys(statusLabels) as TaskStatus[]).map((status, index) => {
       const column = tasks.filter(task => task.status === status);
@@ -31,7 +30,6 @@ export async function ExecutionPanel({ projectId, role }: { projectId: string; r
         </Link>)}
       </section>;
     })}</div>
-    <div className="workspace-grid"><Conversation projectId={projectId} taskId={null} members={members} /><History projectId={projectId} members={members} /></div>
   </section>;
 }
 

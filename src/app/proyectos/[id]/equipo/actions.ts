@@ -30,7 +30,7 @@ export async function manageTeam(projectId: string, _previous: TeamActionState, 
       if (inviteError || !invitation) failures.push(`${person.email}: ${teamError(inviteError?.message ?? "", inviteError?.code)}`);
       else invitations.push({ id: invitation.invitation_id, email: person.email, role: person.role, path: `/invitaciones/${invitation.token}` });
     }
-    revalidatePath(`/proyectos/${projectId}`);
+    revalidatePath(`/proyectos/${projectId}`, "layout");
     revalidatePath(`/proyectos/${projectId}/equipo`);
     return { invitations, failures, message: invitations.length ? `Se crearon ${invitations.length} invitaciones. Comparte cada enlace con la persona correspondiente.` : undefined };
   }
@@ -43,7 +43,7 @@ export async function manageTeam(projectId: string, _previous: TeamActionState, 
     if (inviteError) return { error: teamError(inviteError.message, inviteError.code) };
     const invitation = data?.[0];
     if (!invitation) return { error: "No se pudo generar el enlace de invitación." };
-    revalidatePath(`/proyectos/${projectId}`);
+    revalidatePath(`/proyectos/${projectId}`, "layout");
     return {
       message: "Invitación creada. Copia el enlace y compártelo con la persona invitada.",
       invitationId: invitation.invitation_id,
@@ -77,7 +77,7 @@ export async function manageTeam(projectId: string, _previous: TeamActionState, 
   } else return { error: "La operación no es válida." };
 
   if (result.error) return { error: teamError(result.error.message, result.error.code) };
-  revalidatePath(`/proyectos/${projectId}`);
+  revalidatePath(`/proyectos/${projectId}`, "layout");
   revalidatePath(`/proyectos/${projectId}/equipo`);
   return { message };
 }

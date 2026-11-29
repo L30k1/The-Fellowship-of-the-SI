@@ -28,12 +28,12 @@ export async function useSI(projectId: string, taskId: string | null, _previous:
     });
     if (contextError) return { error: "No pudimos guardar tus indicaciones. Intenta de nuevo." };
     if (!isSIConfigured()) {
-      revalidatePath(`/proyectos/${projectId}`);
+      revalidatePath(`/proyectos/${projectId}`, "layout");
       return { message: "Tus indicaciones están guardadas en la conversación del proyecto. Configura la conexión de la SI para generar las actividades." };
     }
     try { await enqueueSI(client, projectId, null, "plan"); }
-    catch { revalidatePath(`/proyectos/${projectId}`); return { message: "Tus indicaciones están guardadas.", error: "No pudimos iniciar el plan. Revisa la conexión o los límites de la SI y vuelve a solicitarlo." }; }
-    revalidatePath(`/proyectos/${projectId}`);
+    catch { revalidatePath(`/proyectos/${projectId}`, "layout"); return { message: "Tus indicaciones están guardadas.", error: "No pudimos iniciar el plan. Revisa la conexión o los límites de la SI y vuelve a solicitarlo." }; }
+    revalidatePath(`/proyectos/${projectId}`, "layout");
     return { message: "La SI está preparando el plan con tus indicaciones. Revisa aquí su propuesta y las preguntas que necesite resolver." };
   }
   if (operation === "apply") {
@@ -51,7 +51,7 @@ export async function useSI(projectId: string, taskId: string | null, _previous:
     }
     const { error } = await client.rpc("apply_si_run", { target_run: id.data, amended_tasks: amended });
     if (error) return { error: siError(error.message, error.code) };
-    revalidatePath(`/proyectos/${projectId}`);
+    revalidatePath(`/proyectos/${projectId}`, "layout");
     return { message: "Propuesta aprobada y aplicada al tablero. El cambio quedó registrado." };
   }
   if (!isSIConfigured()) return { error: siError("SI_NOT_CONFIGURED") };
@@ -62,7 +62,7 @@ export async function useSI(projectId: string, taskId: string | null, _previous:
     const message = error instanceof Error ? error.message : "";
     return { error: message.startsWith("SI_") ? siError(message) : message || siError("") };
   }
-  revalidatePath(`/proyectos/${projectId}`);
+  revalidatePath(`/proyectos/${projectId}`, "layout");
   if (taskId) revalidatePath(`/proyectos/${projectId}/tareas/${taskId}`);
   return { message: "Solicitud guardada. La SI está preparando el resultado." };
 }

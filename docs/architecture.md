@@ -84,3 +84,9 @@ Solo el servidor puede sincronizar una identidad y su correo principal verificad
 El borrado explícito limpia primero los archivos privados mediante Storage, transfiere los compartidos y elimina los datos de la persona; después elimina la cuenta de Clerk. Si falla el segundo paso se puede reintentar desde Cuenta. El webhook firmado `user.deleted` usa la misma limpieza y devuelve 503 para que Clerk reintente ante un fallo. Las identidades eliminadas quedan revocadas para impedir su recreación por un token anterior. Al desaparecer el último supervisor, la aprobación final pasa al líder y las tareas pendientes que lo exigían vuelven a trabajo con una revisión nueva.
 
 Las pruebas de `clerk-database.test.ts` ejecutan las seis migraciones y prueban issuer/subject, ausencia de enlace por correo, aislamiento, invitaciones verificadas, Storage con owner_id de Clerk y revocación tras borrar una cuenta.
+
+## Navegación por secciones
+
+Cada proyecto usa un layout compartido con accesos a Resumen, Actividades, Plan con SI, Equipo, Conversación e Historial. El resumen conserva el objetivo y la guía del siguiente paso; los paneles completos se cargan solo en su página. El menú señala la sección activa y se adapta a una barra horizontal en pantallas pequeñas.
+
+El detalle de actividad separa Entrega, Seguimiento, SI, Conversación e Historial mediante el parámetro `vista`. Las fuentes de mensajes enlazan a la vista de conversación correspondiente. Crear un proyecto tiene su propia ruta `/proyectos/nuevo`. Las acciones invalidan el layout del proyecto para actualizar las vistas relacionadas después de una mutación. Cada página vuelve a verificar sesión, membresía y políticas de Supabase.

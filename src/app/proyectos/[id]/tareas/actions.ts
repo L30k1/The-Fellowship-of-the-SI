@@ -67,7 +67,7 @@ export async function saveTask(projectId: string, taskId: string | null, _previo
     if (operation === "submit") await enqueueSI(client, projectId, taskId, "review").catch(() => null);
     if (operation === "progress" && changes.status === "blocked") await enqueueSI(client, projectId, taskId, "unblock").catch(() => null);
   }
-  revalidatePath(`/proyectos/${projectId}`);
+  revalidatePath(`/proyectos/${projectId}`, "layout");
   if (taskId) revalidatePath(`/proyectos/${projectId}/tareas/${taskId}`);
   if (operation === "create" && typeof data === "string") redirect(`/proyectos/${projectId}/tareas/${data}`);
   const messages: Record<string, string> = {
@@ -86,7 +86,7 @@ export async function sendMessage(projectId: string, taskId: string | null, _pre
   const { error } = await client.rpc("send_project_message", { target_project: projectId, target_task: taskId, message_body: body.data });
   if (error) return { error: taskError(error.message, error.code) };
   if (isSIConfigured()) await enqueueSI(client, projectId, null, "audit").catch(() => null);
-  revalidatePath(`/proyectos/${projectId}`);
+  revalidatePath(`/proyectos/${projectId}`, "layout");
   if (taskId) revalidatePath(`/proyectos/${projectId}/tareas/${taskId}`);
   return { message: "Mensaje enviado." };
 }
